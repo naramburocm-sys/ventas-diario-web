@@ -49,24 +49,39 @@ header p{margin:2px 0 0;color:var(--mute);font-size:12.5px;white-space:nowrap;ov
 .sync.ok{background:#e8f7ee;color:var(--ok);border-color:#bce6cc}
 .sync.bad{background:#fff1f1;color:var(--bad);border-color:#f2b8b8}
 
-/* Barra superior de controles y fuente compartida */
+/* Barra superior de controles discreta y compacta */
 .rbar{
-  background:var(--card);border:1px solid var(--line);border-radius:18px;
-  padding:10px 12px;box-shadow:var(--sh);margin-bottom:14px;
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;
+  padding:6px 10px;box-shadow:none;margin-bottom:14px;
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;
 }
 .rbar select,.rbar input[type=date],.rbar input[type=search]{
-  min-width:0;padding:7px 10px;font-size:12.5px;font-weight:800;
-  border-radius:11px;border:1.5px solid var(--or);background:var(--soft);color:var(--ink);
+  min-width:0;padding:4px 26px 4px 10px;font-size:12px;font-weight:600;
+  border-radius:8px;border:1px solid #cbd5e1;background-color:#ffffff;color:var(--ink);
+  appearance:none;-webkit-appearance:none;cursor:pointer;transition:border-color .15s,background-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
 }
-.rbar input[type=date],.rbar input[type=search]{background:#fff;border-color:var(--line)}
+.rbar select:hover,.rbar select:focus{
+  border-color:var(--or);background-color:#fffdf5;outline:none;
+}
+.rbar input[type=date],.rbar input[type=search]{background-image:none;padding-right:10px}
+.meas-seg{
+  display:inline-flex;align-items:center;background:#eef2f6;
+  padding:2px;border-radius:8px;border:1px solid #e2e8f0;gap:2px;
+}
 .rbar .chip-btn{
-  font:inherit;font-size:11.5px;font-weight:800;padding:6px 10px;
-  border-radius:11px;border:1.5px solid var(--line);background:#f8f9fc;color:var(--mute);
+  font:inherit;font-size:11.5px;font-weight:600;padding:3px 10px;
+  border-radius:6px;border:none;background:transparent;color:var(--mute);
   cursor:pointer;white-space:nowrap;transition:all .15s;
 }
-.rbar .chip-btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.rbar .chip-btn.or.on{background:var(--or);color:var(--ink);border-color:var(--or)}
+.rbar .chip-btn:hover{color:var(--ink)}
+.rbar .chip-btn.on{background:var(--ink);color:#fff;font-weight:700}
+.rbar .chip-btn.or.on{
+  background:#ffffff;color:var(--ink);font-weight:800;
+  box-shadow:0 1px 2px rgba(20,33,61,.08);
+  border-bottom:2px solid var(--or);
+}
 
 /* Títulos y tarjetas tipo terminal-v3 */
 .hi{font-size:22px;font-weight:800;margin:0 0 2px;letter-spacing:-.2px}
@@ -117,10 +132,12 @@ h2{
 }
 .btn:active{transform:scale(.98)}
 .btn:hover{opacity:.94}
-.btn.g{background:var(--soft);color:var(--ink)}
+.btn.g{background:#ffffff;color:var(--ink);border:1px solid #cbd5e1;font-weight:600}
+.btn.g:hover{border-color:var(--or);background:#fffdf5}
 .btn.ink{background:var(--ink);color:#fff}
-.btn.out{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
-.btn.sm{padding:7px 11px;font-size:12px;border-radius:11px}
+.btn.out{background:#fff;color:var(--ink);border:1px solid #cbd5e1;font-weight:600}
+.btn.out:hover{border-color:var(--or);background:#fffdf5}
+.btn.sm{padding:5px 10px;font-size:12px;border-radius:8px}
 
 .callout{
   border-left:4px solid var(--or);background:#fffdf2;border-top:1px solid var(--line);
@@ -148,6 +165,48 @@ table.t tr:hover td{background:#fffdf5}
 table.t tr.tot td{font-weight:800;background:var(--soft);border-top:2px solid var(--or)}
 table.t tr.nh td{color:#94a3b8;background:#f8fafc}
 table.t td.l{text-align:left}
+
+/* Barra única de extracción por pestaña y selección de elementos (estilo discreto) */
+.tab-ext-bar{
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;
+  padding:6px 10px;margin-bottom:12px;display:flex;align-items:center;
+  gap:8px;flex-wrap:wrap;box-shadow:none;
+}
+.tab-ext-bar .ext-label{font-size:12px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+.tab-ext-bar select,.ui-select{
+  padding:4px 26px 4px 10px;font-size:12px;font-weight:600;border-radius:8px;
+  border:1px solid #cbd5e1;background-color:#ffffff;color:var(--ink);max-width:340px;
+  appearance:none;-webkit-appearance:none;cursor:pointer;transition:border-color .15s,background-color .15s;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 8px center;
+}
+.tab-ext-bar select:hover,.tab-ext-bar select:focus,.ui-select:hover,.ui-select:focus{
+  border-color:var(--or);background-color:#fffdf5;outline:none;
+}
+.tab-ext-bar .ext-btns{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.ext-btn{
+  font:inherit;font-size:11.5px;font-weight:600;padding:4px 10px;
+  border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:var(--ink);
+  cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  transition:all .14s;
+}
+.ext-btn:hover{border-color:var(--or);background:#fffdf5;color:var(--ink)}
+.ext-btn:active{transform:scale(.97)}
+.card.ext-selected,.ext-block.ext-selected{
+  border-color:var(--or)!important;
+  box-shadow:0 0 0 3px rgba(247,181,0,.28), var(--sh)!important;
+}
+.ext-pick-badge{
+  font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:7px;
+  background:#ffffff;color:var(--mute);border:1px solid #cbd5e1;
+  margin-left:auto;cursor:pointer;user-select:none;transition:all .14s;
+}
+.ext-pick-badge:hover{border-color:var(--or);color:var(--ink)}
+.card.ext-selected .ext-pick-badge,.ext-block.ext-selected .ext-pick-badge{
+  background:#ffffff;color:var(--ink);font-weight:800;
+  border-color:#cbd5e1;border-bottom:2px solid var(--or);
+}
+@media print{.tab-ext-bar,.ext-pick-badge,.ext-btn{display:none!important}}
 
 /* Gráficas SVG y leyenda */
 .chart{width:100%;height:auto;display:block}
@@ -192,18 +251,45 @@ table.t td.l{text-align:left}
 .f-grp{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
 .f-grp label{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase}
 .f-grp input,.f-grp select,.f-grp textarea{
-  font:inherit;font-size:13px;font-weight:700;padding:8px 10px;
-  border-radius:11px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%;
+  font:inherit;font-size:12.5px;font-weight:600;padding:6px 10px;
+  border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:var(--ink);width:100%;
+  transition:border-color .15s,background-color .15s;
+}
+.f-grp select{
+  padding-right:28px;appearance:none;-webkit-appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 9px center;
+}
+.f-grp input:focus,.f-grp select:focus,.f-grp textarea:focus{
+  border-color:var(--or);background-color:#fffdf5;outline:none;
 }
 .f-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:520px){.f-grid{grid-template-columns:1fr}}
 .chips-wrap{display:flex;flex-wrap:wrap;gap:5px}
-.fchip{
-  font:inherit;font-size:11.5px;font-weight:800;padding:5px 9px;
-  border-radius:99px;border:1.5px solid var(--line);background:#f8f9fc;color:var(--mute);cursor:pointer;
+.chip-btn{
+  font:inherit;font-size:11.5px;font-weight:600;padding:3px 10px;
+  border-radius:6px;border:none;background:transparent;color:var(--mute);
+  cursor:pointer;white-space:nowrap;transition:all .15s;
 }
-.fchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.fchip.or.on{background:var(--or);color:var(--ink);border-color:var(--or)}
+.chip-btn:hover{color:var(--ink)}
+.chip-btn.on{background:var(--ink);color:#fff;font-weight:700}
+.chip-btn.or.on{
+  background:#ffffff;color:var(--ink);font-weight:800;
+  box-shadow:0 1px 2px rgba(20,33,61,.08);
+  border-bottom:2px solid var(--or);
+}
+.fchip{
+  font:inherit;font-size:11.5px;font-weight:600;padding:4px 10px;
+  border-radius:8px;border:1px solid #cbd5e1;background:#ffffff;color:var(--mute);cursor:pointer;
+  transition:all .14s;
+}
+.fchip:hover{border-color:var(--or);color:var(--ink)}
+.fchip.on{background:#f1f5f9;color:var(--ink);border-color:#94a3b8;font-weight:700}
+.fchip.or.on{
+  background:#ffffff;color:var(--ink);font-weight:800;
+  border-color:#cbd5e1;border-bottom:2px solid var(--or);
+  box-shadow:0 1px 2px rgba(20,33,61,.08);
+}
 
 /* Toast y tooltip */
 .toast{
@@ -270,12 +356,14 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
 
   <div class="rbar" id="quickBar">
     <select id="qMonth" aria-label="Mes de análisis"></select>
-    <button type="button" class="chip-btn or on" data-meas="cj">Cajas</button>
-    <button type="button" class="chip-btn or" data-meas="imp">Importe $</button>
+    <div class="meas-seg" role="group" aria-label="Unidad de medida">
+      <button type="button" class="chip-btn or on" data-meas="cj">Cajas</button>
+      <button type="button" class="chip-btn or" data-meas="imp">Importe $</button>
+    </div>
     <select id="qRuta" aria-label="Ruta rápida">
       <option value="ALL">Todas las rutas (CEDIS)</option>
     </select>
-    <span id="qFilterSummary" class="small" style="margin:0 0 0 auto;font-weight:700"></span>
+    <span id="qFilterSummary" class="small" style="margin:0 0 0 auto;font-weight:600;font-size:11.5px"></span>
   </div>
 
   <!-- VISTA 1: RESUMEN EJECUTIVO -->
@@ -315,9 +403,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="lbl">Desde</span>
-        <input type="date" id="pFrom" style="width:auto">
+        <input type="date" id="pFrom" class="ui-select" style="width:auto;background-image:none;padding-right:10px">
         <span class="lbl">Hasta</span>
-        <input type="date" id="pTo" style="width:auto">
+        <input type="date" id="pTo" class="ui-select" style="width:auto;background-image:none;padding-right:10px">
         <button type="button" class="btn g sm" data-q="mes">Mes actual</button>
         <button type="button" class="btn g sm" data-q="mant">Mes ant.</button>
         <button type="button" class="btn g sm" data-q="sem">Sem. op.</button>
@@ -332,7 +420,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
         <b>Venta diaria del período</b>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
           <small id="perDailyMetaHint">Línea de meta · Rojo = debajo de meta</small>
-          <div style="display:inline-flex;gap:4px">
+          <div class="meas-seg" role="group" aria-label="Modo de gráfico diario">
             <button type="button" class="chip-btn or on" id="btnPerDailyBar" data-pdmode="bar">Barras</button>
             <button type="button" class="chip-btn or" id="btnPerDailyLine" data-pdmode="line">Líneas + tendencia</button>
           </div>
@@ -363,10 +451,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     <p class="hi">Semanas operativas y meses</p>
     <p class="sub">Ciclo viernes a jueves · comparativo mensual y matriz mes × año</p>
     <div class="card" style="margin-bottom:12px">
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn sm" data-ws="mes" id="wsMes">Mes de análisis</button>
-        <button type="button" class="btn g sm" data-ws="13" id="ws13">Últimas 13 sem.</button>
-        <button type="button" class="btn g sm" data-ws="anio" id="wsAnio">Año del mes</button>
+      <div class="meas-seg" role="group" aria-label="Alcance semanal">
+        <button type="button" class="chip-btn or on" data-ws="mes" id="wsMes">Mes de análisis</button>
+        <button type="button" class="chip-btn or" data-ws="13" id="ws13">Últimas 13 sem.</button>
+        <button type="button" class="chip-btn or" data-ws="anio" id="wsAnio">Año del mes</button>
       </div>
     </div>
     <div class="grid">
@@ -396,7 +484,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     <div class="card" style="margin-bottom:12px">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <span class="lbl">Método</span>
-        <select id="selMeth" style="width:auto;padding:7px 10px;border-radius:11px;border:1.5px solid var(--or);background:var(--soft);font-weight:800">
+        <select id="selMeth" class="ui-select" style="width:auto">
           <option value="mixto">Mixto (mes + 7 días hábiles)</option>
           <option value="mtd">Promedio del mes</option>
           <option value="rec">Últimos 7 días hábiles</option>
@@ -441,10 +529,14 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
       <div class="card-hd"><b>Meta vs avance vs proyección (cajas)</b><small>Barra = avance · línea = meta</small></div>
       <div id="rutBars"></div>
     </div>
-    <h2>Diagnóstico por ruta (fortalezas y oportunidades)</h2>
-    <div class="rcards" id="rutCards"></div>
-    <h2>Pilares estratégicos de cierre</h2>
-    <div id="rutPillars"></div>
+    <div class="ext-block" data-ext-title="Diagnóstico por ruta (fortalezas y oportunidades)" data-ext-kind="diag" style="border-radius:18px;padding:4px 2px">
+      <h2><span>Diagnóstico por ruta (fortalezas y oportunidades)</span><span class="ext-pick-badge noprint">Seleccionar</span></h2>
+      <div class="rcards" id="rutCards"></div>
+    </div>
+    <div class="ext-block" data-ext-title="Pilares estratégicos de cierre" data-ext-kind="diag" style="border-radius:18px;padding:4px 2px">
+      <h2><span>Pilares estratégicos de cierre</span><span class="ext-pick-badge noprint">Seleccionar</span></h2>
+      <div id="rutPillars"></div>
+    </div>
   </main>
 
   <!-- VISTA 6: PRODUCTOS (SKU) -->
@@ -1205,6 +1297,405 @@ function hbarsSvg(rows, sfxFn){
   return s + '</svg>';
 }
 
+/* ==================== SISTEMA DE EXTRACCIÓN UNIFICADO POR PESTAÑA ==================== */
+var EXT_STATE = {
+  selectedByTab: {} // { resumen: 0, periodo: 0, ... }
+};
+
+function sanitizeFileName(str){
+  return String(str || 'exportacion')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 60) || 'exportacion';
+}
+
+function downloadBlob(blob, filename){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 200);
+}
+
+function inlineSvgStyles(svgEl){
+  var clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.querySelectorAll('rect[data-tip]').forEach(function(r){ r.remove(); });
+  var style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  style.textContent = "text{font-family:'Plus Jakarta Sans',Arial,sans-serif;fill:#5b6b8c;font-size:11px;font-weight:700}";
+  clone.insertBefore(style, clone.firstChild);
+  return clone;
+}
+
+function svgToPngBlob(svgEl, titleText, legendText){
+  return new Promise(function(resolve, reject){
+    try{
+      var clone = inlineSvgStyles(svgEl);
+      var vb = (clone.getAttribute('viewBox') || '0 0 860 260').split(/\s+/).map(Number);
+      var w = vb[2] || 860;
+      var h = vb[3] || 260;
+      var scale = 2.5;
+      var padX = 24, headerH = titleText ? 36 : 12, legH = legendText ? 22 : 0, padB = 14;
+      var totalW = (w + padX * 2) * scale;
+      var totalH = (h + headerH + legH + padB) * scale;
+
+      clone.setAttribute('width', w);
+      clone.setAttribute('height', h);
+      var svgStr = new XMLSerializer().serializeToString(clone);
+      var svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      var url = URL.createObjectURL(svgBlob);
+      var img = new Image();
+      img.onload = function(){
+        var canvas = document.createElement('canvas');
+        canvas.width = totalW;
+        canvas.height = totalH;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, totalW, totalH);
+        ctx.scale(scale, scale);
+
+        if(titleText){
+          ctx.fillStyle = '#14213d';
+          ctx.font = 'bold 14px "Plus Jakarta Sans", Arial, sans-serif';
+          ctx.fillText(titleText, padX, 24);
+        }
+        if(legendText){
+          ctx.fillStyle = '#5b6b8c';
+          ctx.font = '600 10.5px "Plus Jakarta Sans", Arial, sans-serif';
+          ctx.fillText(legendText, padX, headerH + 12);
+        }
+        ctx.drawImage(img, padX, headerH + legH, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function(blob){
+          if(blob) resolve(blob);
+          else reject(new Error('No se pudo generar PNG'));
+        }, 'image/png');
+      };
+      img.onerror = function(e){
+        URL.revokeObjectURL(url);
+        reject(e);
+      };
+      img.src = url;
+    }catch(err){
+      reject(err);
+    }
+  });
+}
+
+async function extractChartAction(container, mode){
+  var svg = container.querySelector('svg.chart');
+  if(!svg){ showToast('No hay gráfico disponible en el elemento seleccionado'); return; }
+  var titleEl = container.querySelector('.card-hd b, h2 span');
+  var title = titleEl ? titleEl.textContent.trim() : 'Grafico_Dashboard';
+  var legEl = container.querySelector('.leg');
+  var legTxt = legEl ? Array.from(legEl.querySelectorAll('span')).map(function(s){ return s.textContent.trim(); }).join('  |  ') : '';
+  var fnameBase = sanitizeFileName(title) + '_' + fISO(U.cutoff);
+
+  if(mode === 'svg'){
+    var clone = inlineSvgStyles(svg);
+    var svgStr = new XMLSerializer().serializeToString(clone);
+    downloadBlob(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }), fnameBase + '.svg');
+    showToast('Gráfico SVG descargado');
+    return;
+  }
+
+  try{
+    var pngBlob = await svgToPngBlob(svg, title, legTxt);
+    if(mode === 'copy' && navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob })]);
+      showToast('Gráfico copiado al portapapeles (listo para pegar en Word/Docs/PPT)');
+    }else{
+      downloadBlob(pngBlob, fnameBase + '.png');
+      showToast('Gráfico PNG en alta resolución descargado');
+    }
+  }catch(e){
+    var clone2 = inlineSvgStyles(svg);
+    var svgStr2 = new XMLSerializer().serializeToString(clone2);
+    downloadBlob(new Blob([svgStr2], { type: 'image/svg+xml;charset=utf-8' }), fnameBase + '.svg');
+    showToast('Gráfico descargado en formato SVG');
+  }
+}
+
+function tableToMatrix(tableEl){
+  var matrix = [];
+  tableEl.querySelectorAll('tr').forEach(function(tr){
+    var row = [];
+    tr.querySelectorAll('th, td').forEach(function(cell){
+      row.push(cell.innerText.replace(/\s+/g, ' ').trim());
+    });
+    if(row.length) matrix.push(row);
+  });
+  return matrix;
+}
+
+async function extractTableAction(container, mode){
+  var table = container.querySelector('table.t');
+  if(!table){ showToast('No hay tabla disponible en el elemento seleccionado'); return; }
+  var titleEl = container.querySelector('.card-hd b, h2 span');
+  var title = titleEl ? titleEl.textContent.trim() : 'Tabla_Dashboard';
+  var fnameBase = sanitizeFileName(title) + '_' + fISO(U.cutoff);
+  var matrix = tableToMatrix(table);
+
+  if(mode === 'copy'){
+    var tsv = matrix.map(function(r){ return r.join('\t'); }).join('\n');
+    try{
+      if(navigator.clipboard && window.ClipboardItem){
+        var cleanTbl = table.cloneNode(true);
+        cleanTbl.setAttribute('border', '1');
+        cleanTbl.setAttribute('style', 'border-collapse:collapse;font-family:Arial,sans-serif;font-size:12px;');
+        cleanTbl.querySelectorAll('th').forEach(function(th){
+          th.setAttribute('style', 'background:#fff8db;font-weight:bold;padding:6px 8px;border:1px solid #d4c99e;text-align:left;');
+        });
+        cleanTbl.querySelectorAll('td').forEach(function(td){
+          td.setAttribute('style', 'padding:5px 8px;border:1px solid #e5dec0;');
+        });
+        var htmlClip = '<div><b>' + esc(title) + '</b><br>' + cleanTbl.outerHTML + '</div>';
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([htmlClip], { type: 'text/html' }),
+            'text/plain': new Blob([tsv], { type: 'text/plain' })
+          })
+        ]);
+      }else if(navigator.clipboard){
+        await navigator.clipboard.writeText(tsv);
+      }
+      showToast('Tabla copiada (pega directo en Word, Excel, Docs o correo)');
+    }catch(err){
+      var ta = document.createElement('textarea');
+      ta.value = tsv;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Tabla copiada al portapapeles');
+    }
+    return;
+  }
+
+  if(mode === 'xlsx'){
+    if(typeof XLSX !== 'undefined'){
+      var wb = XLSX.utils.book_new();
+      var ws = XLSX.utils.aoa_to_sheet(matrix);
+      XLSX.utils.book_append_sheet(wb, ws, sanitizeFileName(title).slice(0, 30) || 'Datos');
+      XLSX.writeFile(wb, fnameBase + '.xlsx');
+      showToast('Tabla exportada a Excel (.xlsx)');
+    }else{
+      var csv = matrix.map(function(r){ return r.map(function(c){ return '"' + c.replace(/"/g, '""') + '"'; }).join(','); }).join('\n');
+      downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), fnameBase + '.csv');
+      showToast('Tabla exportada a CSV');
+    }
+    return;
+  }
+
+  if(mode === 'print'){
+    var wPrint = window.open('', '_blank', 'width=960,height=700');
+    if(!wPrint){ showToast('Permite ventanas emergentes para imprimir'); return; }
+    var cleanT = table.cloneNode(true);
+    wPrint.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title>'
+      + '<style>body{font-family:Arial,sans-serif;padding:24px;color:#14213d}h2{margin:0 0 4px;font-size:18px}'
+      + 'p{margin:0 0 14px;color:#5b6b8c;font-size:12px}table{border-collapse:collapse;width:100%;font-size:12px}'
+      + 'th{background:#fff8db;font-weight:bold;padding:7px 8px;border:1px solid #d4c99e;text-align:right}'
+      + 'th:first-child,td:first-child{text-align:left}td{padding:6px 8px;border:1px solid #e5dec0;text-align:right}'
+      + 'tr.tot td{font-weight:bold;background:#fff1bd;border-top:2px solid #f7b500}</style></head><body>'
+      + '<h2>' + esc(title) + '</h2><p>' + esc(S.name || 'Tablero Operativo') + ' · Corte ' + fD(U.cutoff) + '</p>'
+      + cleanT.outerHTML + '<script>window.onload=function(){window.print();};<\/script></body></html>');
+    wPrint.document.close();
+  }
+}
+
+function extractBlockAction(container, mode){
+  var title = container.getAttribute('data-ext-title') || 'Bloque_Dashboard';
+  if(mode === 'copy'){
+    var blocks = container.querySelectorAll('.rc, .pil');
+    var txt = blocks.length
+      ? Array.from(blocks).map(function(el){ return el.innerText.replace(/\n{2,}/g, '\n').trim(); }).join('\n\n---\n\n')
+      : container.innerText.trim();
+    if(navigator.clipboard) navigator.clipboard.writeText(title + '\n\n' + txt);
+    showToast('Contenido copiado al portapapeles');
+  }else if(mode === 'print'){
+    var wP = window.open('', '_blank', 'width=960,height=700');
+    if(!wP){ showToast('Permite ventanas emergentes para imprimir'); return; }
+    var cloneB = container.cloneNode(true);
+    cloneB.querySelectorAll('.ext-pick-badge').forEach(function(b){ b.remove(); });
+    wP.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(title) + '</title>'
+      + '<style>body{font-family:Arial,sans-serif;padding:24px;color:#14213d}.rc,.pil{border:1px solid #ddd;border-left:4px solid #f7b500;padding:12px;margin-bottom:10px;border-radius:8px}h4{margin:0 0 6px}ul{margin:4px 0;padding-left:18px;font-size:12px}</style></head><body>'
+      + '<h2>' + esc(S.name || '') + ' · Corte ' + fD(U.cutoff) + '</h2>' + cloneB.innerHTML
+      + '<script>window.onload=function(){window.print();};<\/script></body></html>');
+    wP.document.close();
+  }
+}
+
+function getTabExtractables(mainEl){
+  var items = [];
+  mainEl.querySelectorAll('.card, .ext-block').forEach(function(el){
+    if(el.classList.contains('ext-block')){
+      items.push({
+        el: el,
+        kind: 'diag',
+        title: el.getAttribute('data-ext-title') || 'Bloque de análisis'
+      });
+      return;
+    }
+    var hd = el.querySelector('.card-hd');
+    if(!hd) return;
+    var hasChart = !!el.querySelector('svg.chart');
+    var hasTable = !!el.querySelector('table.t');
+    if(!hasChart && !hasTable) return;
+    var bEl = hd.querySelector('b');
+    var title = bEl ? bEl.textContent.trim() : 'Elemento';
+    items.push({
+      el: el,
+      kind: hasChart ? 'chart' : 'table',
+      title: title
+    });
+  });
+  return items;
+}
+
+function renderTabActionButtons(barEl, item){
+  var btnsWrap = barEl.querySelector('.ext-btns');
+  if(!btnsWrap || !item){
+    if(btnsWrap) btnsWrap.innerHTML = '';
+    return;
+  }
+  if(item.kind === 'chart'){
+    btnsWrap.innerHTML = ''
+      + '<button type="button" class="ext-btn" data-ext="chart-copy" title="Copiar gráfico como imagen para pegar en Word/Docs/PPT">📋 Copiar imagen</button>'
+      + '<button type="button" class="ext-btn" data-ext="chart-png" title="Descargar imagen PNG en alta resolución">🖼️ Descargar PNG</button>'
+      + '<button type="button" class="ext-btn" data-ext="chart-svg" title="Descargar gráfico vectorial SVG">📐 SVG</button>';
+  }else if(item.kind === 'table'){
+    btnsWrap.innerHTML = ''
+      + '<button type="button" class="ext-btn" data-ext="tbl-copy" title="Copiar tabla con formato para pegar en Word/Excel/Docs">📋 Copiar tabla</button>'
+      + '<button type="button" class="ext-btn" data-ext="tbl-xlsx" title="Descargar tabla en Excel (.xlsx)">📊 Excel (.xlsx)</button>'
+      + '<button type="button" class="ext-btn" data-ext="tbl-print" title="Vista limpia para imprimir o guardar PDF">🖨️ Imprimir</button>';
+  }else{
+    btnsWrap.innerHTML = ''
+      + '<button type="button" class="ext-btn" data-ext="diag-copy" title="Copiar texto estructurado al portapapeles">📋 Copiar texto</button>'
+      + '<button type="button" class="ext-btn" data-ext="diag-print" title="Imprimir o guardar PDF">🖨️ Imprimir</button>';
+  }
+}
+
+function applyTabSelection(tabName, items, idx){
+  if(!items.length) return;
+  var safeIdx = (idx >= 0 && idx < items.length) ? idx : 0;
+  EXT_STATE.selectedByTab[tabName] = safeIdx;
+
+  items.forEach(function(it, i){
+    var isSel = (i === safeIdx);
+    it.el.classList.toggle('ext-selected', isSel);
+    var badge = it.el.querySelector('.ext-pick-badge');
+    if(badge) badge.textContent = isSel ? '✓ Seleccionado' : 'Seleccionar';
+  });
+
+  var mainEl = $('v-' + tabName);
+  if(!mainEl) return;
+  var barEl = mainEl.querySelector('.tab-ext-bar');
+  if(!barEl) return;
+  var selEl = barEl.querySelector('select');
+  if(selEl && Number(selEl.value) !== safeIdx) selEl.value = String(safeIdx);
+  renderTabActionButtons(barEl, items[safeIdx]);
+}
+
+function attachExtractionTools(){
+  var tabName = U.tab;
+  var mainEl = $('v-' + tabName);
+  if(!mainEl) return;
+
+  var items = getTabExtractables(mainEl);
+  var oldBar = mainEl.querySelector('.tab-ext-bar');
+  if(oldBar) oldBar.remove();
+  if(!items.length) return;
+
+  // Agregar indicador discreto en cada tarjeta seleccionable
+  items.forEach(function(it, idx){
+    it.el.setAttribute('data-ext-idx', String(idx));
+    if(it.el.classList.contains('card')){
+      var hd = it.el.querySelector('.card-hd');
+      if(hd){
+        var oldBadge = hd.querySelector('.ext-pick-badge');
+        if(oldBadge) oldBadge.remove();
+        var badge = document.createElement('span');
+        badge.className = 'ext-pick-badge noprint';
+        badge.textContent = 'Seleccionar';
+        hd.appendChild(badge);
+      }
+    }
+  });
+
+  var savedIdx = EXT_STATE.selectedByTab[tabName] || 0;
+  if(savedIdx >= items.length) savedIdx = 0;
+
+  var bar = document.createElement('div');
+  bar.className = 'tab-ext-bar noprint';
+
+  var optsHtml = items.map(function(it, idx){
+    var prefix = it.kind === 'chart' ? '📈 Gráfico: ' : (it.kind === 'table' ? '📋 Tabla: ' : '📝 Bloque: ');
+    return '<option value="' + idx + '"' + (idx === savedIdx ? ' selected' : '') + '>' + esc(prefix + it.title) + '</option>';
+  }).join('');
+
+  bar.innerHTML = ''
+    + '<span class="ext-label">📤 Extraer elemento:</span>'
+    + '<select aria-label="Seleccionar gráfico o tabla de esta pestaña">' + optsHtml + '</select>'
+    + '<span class="ext-btns"></span>';
+
+  var subEl = mainEl.querySelector('.sub');
+  if(subEl && subEl.nextSibling){
+    mainEl.insertBefore(bar, subEl.nextSibling);
+  }else{
+    mainEl.insertBefore(bar, mainEl.firstChild);
+  }
+
+  var selEl = bar.querySelector('select');
+  selEl.onchange = function(){
+    applyTabSelection(tabName, items, Number(this.value));
+  };
+
+  applyTabSelection(tabName, items, savedIdx);
+}
+
+document.addEventListener('click', function(e){
+  // 1) Clic en botón de acción de la barra única
+  var btn = e.target && e.target.closest ? e.target.closest('[data-ext]') : null;
+  if(btn){
+    var act = btn.getAttribute('data-ext');
+    var mainEl = $('v-' + U.tab);
+    if(!mainEl) return;
+    var items = getTabExtractables(mainEl);
+    var idx = EXT_STATE.selectedByTab[U.tab] || 0;
+    var targetItem = items[idx];
+    if(!targetItem) return;
+
+    if(act === 'chart-copy') extractChartAction(targetItem.el, 'copy');
+    else if(act === 'chart-png') extractChartAction(targetItem.el, 'png');
+    else if(act === 'chart-svg') extractChartAction(targetItem.el, 'svg');
+    else if(act === 'tbl-copy') extractTableAction(targetItem.el, 'copy');
+    else if(act === 'tbl-xlsx') extractTableAction(targetItem.el, 'xlsx');
+    else if(act === 'tbl-print') extractTableAction(targetItem.el, 'print');
+    else if(act === 'diag-copy') extractBlockAction(targetItem.el, 'copy');
+    else if(act === 'diag-print') extractBlockAction(targetItem.el, 'print');
+    return;
+  }
+
+  // 2) Clic directo en el badge o encabezado de cualquier gráfico/tabla para seleccionarlo
+  var pickBadge = e.target && e.target.closest ? e.target.closest('.ext-pick-badge') : null;
+  var pickHdr = e.target && e.target.closest ? e.target.closest('.card-hd, .ext-block h2') : null;
+  if(pickBadge || pickHdr){
+    var container = (pickBadge || pickHdr).closest('[data-ext-idx]');
+    if(container){
+      var mainEl2 = $('v-' + U.tab);
+      var items2 = mainEl2 ? getTabExtractables(mainEl2) : [];
+      var newIdx = Number(container.getAttribute('data-ext-idx'));
+      applyTabSelection(U.tab, items2, newIdx);
+    }
+  }
+});
+
 document.addEventListener('mousemove', function(e){
   var tip = $('tip');
   var el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
@@ -1263,7 +1754,7 @@ function renderResumen(){
   }
 
   $('resTitle').textContent = 'Resumen ejecutivo · ' + MESES[m] + ' ' + y;
-  $('resSub').textContent = (isCur ? 'Corte al ' + fD(U.cutoff) : 'Mes cerrado') + ' · Medida: ' + unitLbl() + ' · Semana operativa Vie–Jue';
+  $('resSub').textContent = isCur ? '' : 'Mes cerrado';
   $('resCallout').innerHTML = '<b>Lectura operativa.</b> ' + MESES[m] + ' ' + y + ' acumula <b>' + fm(mtdVal) + '</b> en '
     + el + ' de ' + hab.length + ' días hábiles (' + pctS(dl(sc.al, sp.al)) + ' vs ' + MC[pm.m] + ' en días hábiles iguales). '
     + (isCur ? 'Proyección de cierre: <b>' + fm(pr.proj) + '</b> (' + pctS(dl(pr.proj, s1.tot)) + ' vs ' + MESES[m] + ' ' + (y - 1) + ').' : '');
@@ -1785,9 +2276,9 @@ function renderPeriodo(){
 /* ==================== PÁGINA 3: SEMANAS Y MESES ==================== */
 function renderSemanas(){
   var k = K(), g = gDay(k);
-  $('wsMes').className = U.weekScope === 'mes' ? 'btn sm' : 'btn g sm';
-  $('ws13').className = U.weekScope === '13' ? 'btn sm' : 'btn g sm';
-  $('wsAnio').className = U.weekScope === 'anio' ? 'btn sm' : 'btn g sm';
+  $('wsMes').className = U.weekScope === 'mes' ? 'chip-btn or on' : 'chip-btn or';
+  $('ws13').className = U.weekScope === '13' ? 'chip-btn or on' : 'chip-btn or';
+  $('wsAnio').className = U.weekScope === 'anio' ? 'chip-btn or on' : 'chip-btn or';
 
   var y = U.month.y, m = U.month.m;
   var wStartAll, wEndAll;
@@ -2189,12 +2680,13 @@ function renderCurrentTab(){
   else if(U.tab === 'proyeccion') renderProyeccion();
   else if(U.tab === 'rutas') renderRutas();
   else if(U.tab === 'sku') renderSku();
+  attachExtractionTools();
 }
 
 function renderHeaderAndBar(){
   $('cname').textContent = S.name || 'Terminal de Ventas · Tablero';
   $('logo').innerHTML = S.logo ? '<img alt="Logo" src="' + esc(S.logo) + '">' : LOGO_SVG;
-  $('date').textContent = 'Corte ' + fD(U.cutoff) + ' · ' + num(U.rows.length) + ' registros · Fuente compartida (index.html)';
+  $('date').textContent = 'Corte ' + fD(U.cutoff) + ' · CEDIS Mazatlán';
 
   var mList = monthsAvailable().reverse();
   $('qMonth').innerHTML = mList.map(function(ym){
