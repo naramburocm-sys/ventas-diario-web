@@ -332,6 +332,99 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
   .tw{max-height:none!important;overflow:visible!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* ==================== MODO PROYECTOR ALTO CONTRASTE ==================== */
+body.proj-mode{
+  --bg:#f8fafc;
+  --card:#ffffff;
+  --ink:#0b132b;
+  --mute:#2b3a55;
+  --or:#e68a00;
+  --or2:#ffb703;
+  --soft:#fef08a;
+  --ok:#0f766e;
+  --bad:#b91c1c;
+  --warn:#b45309;
+  --gray:#1e293b;
+  --line:#0f172a;
+  --sh:0 6px 18px rgba(11,19,43,.14);
+  --blue:#1d4ed8;
+  --navy:#0b132b;
+  --org:#c2410c;
+  --pur:#581c87;
+  --teal:#0f766e;
+  background:#f8fafc;
+  color:#0b132b;
+  font-size:15px;
+}
+body.proj-mode .rbar,
+body.proj-mode .tab-ext-bar{
+  background:#ffffff;
+  border:1.5px solid #0f172a;
+}
+body.proj-mode .card,
+body.proj-mode .rc,
+body.proj-mode .pil,
+body.proj-mode .tw{
+  border:2px solid #0f172a;
+  background:#ffffff;
+}
+body.proj-mode table.t th{
+  background:#fde047;
+  color:#0b132b;
+  border-bottom:2px solid #0f172a;
+  font-size:13px;
+}
+body.proj-mode table.t td{
+  border-bottom:1px solid #cbd5e1;
+  color:#0b132b;
+  font-weight:700;
+  font-size:13px;
+}
+body.proj-mode table.t tr.tot td{
+  background:#fef08a;
+  border-top:2.5px solid #0f172a;
+}
+body.proj-mode .pill{
+  border:1.5px solid #0f172a;
+  font-weight:800;
+}
+body.proj-mode .pill.ok{background:#bbf7d0;color:#064e3b;border-color:#065f46}
+body.proj-mode .pill.warn{background:#fde68a;color:#78350f;border-color:#92400e}
+body.proj-mode .pill.bad{background:#fecaca;color:#7f1d1d;border-color:#991b1b}
+body.proj-mode .callout{
+  background:#ffffff;
+  border:2px solid #0f172a;
+  border-left:6px solid #e68a00;
+  color:#0b132b;
+  font-size:13.5px;
+}
+body.proj-mode .callout.good{border-left-color:#0f766e;background:#f0fdfa}
+body.proj-mode .callout.bad{border-left-color:#b91c1c;background:#fef2f2}
+body.proj-mode .chart text{
+  fill:#0b132b !important;
+  font-weight:800 !important;
+}
+body.proj-mode .leg{
+  color:#0b132b;
+  font-size:12.5px;
+  font-weight:800;
+}
+body.proj-mode .chip-btn.or.on{
+  background:#0b132b;
+  color:#ffffff;
+  border-bottom:2.5px solid #ffb703;
+}
+body.proj-mode nav{
+  background:#ffffff;
+  border-top:2px solid #0f172a;
+}
+body.proj-mode nav button[aria-selected="true"]{
+  background:#fef08a;
+  color:#0b132b;
+  border:1.5px solid #0f172a;
+}
+
 </style>
 </head>
 <body>
@@ -363,12 +456,22 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
     <select id="qRuta" aria-label="Ruta rápida">
       <option value="ALL">Todas las rutas (CEDIS)</option>
     </select>
+    <div class="meas-seg" role="group" aria-label="Modo de visualización">
+      <button type="button" class="chip-btn or on" data-vmode="std" id="btnViewStd">Vista Estándar</button>
+      <button type="button" class="chip-btn or" data-vmode="proj" id="btnViewProj">🎬 Proyector Alto Contraste</button>
+    </div>
     <span id="qFilterSummary" class="small" style="margin:0 0 0 auto;font-weight:600;font-size:11.5px"></span>
   </div>
 
   <!-- VISTA 1: RESUMEN EJECUTIVO -->
   <main id="v-resumen">
-    <p class="hi" id="resTitle">Resumen ejecutivo</p>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:2px">
+      <p class="hi" id="resTitle" style="margin:0">Resumen ejecutivo</p>
+      <div class="meas-seg noprint" role="group" aria-label="Alcance de resumen ejecutivo">
+        <button type="button" class="chip-btn or on" data-resmode="mes" id="btnResMes">Mes en curso</button>
+        <button type="button" class="chip-btn or" data-resmode="sem" id="btnResSem">Semana en curso</button>
+      </div>
+    </div>
     <p class="sub" id="resSub">Fuente unificada con index.html · corte operativo y cumplimiento</p>
     <div id="resCallout" class="callout">Cargando lectura de datos...</div>
     <div class="grid g6" id="resKpis"></div>
@@ -731,7 +834,48 @@ var sum = function(arr){ return arr.reduce(function(acc,x){ return acc + (isFini
 var rutaNum = function(r){ var m = /(\d+)/.exec(String(r)); return m ? +m[1] : 9999; };
 var sortRutas = function(arr){ return arr.slice().sort(function(a,b){ return rutaNum(a)-rutaNum(b) || String(a).localeCompare(String(b)); }); };
 var semCls = function(c){ return !isFinite(c) ? '' : (c>=1 ? 'ok' : (c>=0.9 ? 'warn' : 'bad')); };
-var semCol = function(c){ return !isFinite(c) ? '#64748b' : (c>=1 ? '#1a9a4f' : (c>=0.9 ? '#d98200' : '#d62828')); };
+var semCol = function(c){ return !isFinite(c) ? pCol('gray') : (c>=1 ? pCol('green') : (c>=0.9 ? pCol('gold') : pCol('red'))); };
+
+var isProjMode = function(){ return U.viewMode === 'proj'; };
+var pCol = function(key){
+  var stdMap = {
+    gold: '#f7b500',
+    goldLight: '#ffd84d',
+    navy: '#14213d',
+    red: '#d62828',
+    redSoft: '#fca5a5',
+    green: '#1a9a4f',
+    greenSoft: '#86efac',
+    blue: '#2563eb',
+    orange: '#e66c37',
+    purple: '#6b007b',
+    teal: '#01b8aa',
+    gray: '#94a3b8',
+    grid: '#ece4c4',
+    axis: '#cbd5e1',
+    ink: '#14213d'
+  };
+  var projMap = {
+    gold: '#e68a00',
+    goldLight: '#ffb703',
+    navy: '#0b132b',
+    red: '#b91c1c',
+    redSoft: '#f87171',
+    green: '#047857',
+    greenSoft: '#34d399',
+    blue: '#1d4ed8',
+    orange: '#c2410c',
+    purple: '#6b21a8',
+    teal: '#0f766e',
+    gray: '#334155',
+    grid: '#cbd5e1',
+    axis: '#0f172a',
+    ink: '#0b132b'
+  };
+  var mp = isProjMode() ? projMap : stdMap;
+  return mp[key] || mp.navy;
+};
+
 
 /* ==================== ESTADO UNIFICADO ==================== */
 var DB_FB = null;
@@ -760,7 +904,9 @@ var U = {
   dowAdj: true,
   uplift: 0,
   weekScope: 'mes',
+  resMode: 'mes', // 'mes' | 'sem'
   perDailyMode: 'bar', // 'bar' | 'line'
+  viewMode: 'std', // 'std' | 'proj'
   autoNH: false,
   rows: [],               // filas normalizadas { d, ruta, sku, marca, pres, cj, imp }
   minDay: 0,
@@ -1172,7 +1318,7 @@ function renderSvgChart(opts){
   for(var t = 0; t <= 4; t++){
     var vv = mn + (mx - mn) * t / 4;
     var yy = yPos(vv);
-    out += '<line x1="' + mg.l + '" x2="' + (W - mg.r) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + (t ? '#ece4c4' : '#cbd5e1') + '"/>';
+    out += '<line x1="' + mg.l + '" x2="' + (W - mg.r) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '" stroke="' + (t ? pCol('grid') : pCol('axis')) + '" stroke-width="' + (isProjMode() ? (t ? '1.3' : '2') : '1') + '"/>';
     out += '<text x="' + (mg.l - 7) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end">' + esc(fmt(vv)) + '</text>';
   }
 
@@ -1201,7 +1347,7 @@ function renderSvgChart(opts){
       pts.push([px, py]);
     });
     if(dStr){
-      out += '<path d="' + dStr + '" fill="none" stroke="' + (q.color || '#14213d') + '" stroke-width="' + (q.w || 2.2) + '"' + (q.dash ? ' stroke-dasharray="5 4"' : '') + ' stroke-linejoin="round"/>';
+      out += '<path d="' + dStr + '" fill="none" stroke="' + (q.color || pCol('navy')) + '" stroke-width="' + ((q.w || 2.2) + (isProjMode() ? 0.7 : 0)) + '"' + (q.dash ? ' stroke-dasharray="5 4"' : '') + ' stroke-linejoin="round"/>';
       if(q.dots){
         pts.forEach(function(p){ out += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="3" fill="' + (q.color || '#14213d') + '"/>'; });
       }
@@ -1243,9 +1389,9 @@ function renderSvgChart(opts){
       var diffCol = (opts.diffLabelColors && opts.diffLabelColors[i]) ? opts.diffLabelColors[i] : '#d62828';
       if(diffLabel){
         var yDiff = Math.max(mg.t + 9, yTxt - 11);
-        out += '<text x="' + x.toFixed(1) + '" y="' + yDiff.toFixed(1) + '" text-anchor="middle" style="fill:' + diffCol + ';font-size:9px;font-weight:800">' + esc(diffLabel) + '</text>';
+        out += '<text x="' + x.toFixed(1) + '" y="' + yDiff.toFixed(1) + '" text-anchor="middle" style="fill:' + (isProjMode() ? pCol('red') : diffCol) + ';font-size:' + (isProjMode() ? '10px' : '9px') + ';font-weight:800">' + esc(diffLabel) + '</text>';
       }
-      out += '<text x="' + x.toFixed(1) + '" y="' + yTxt.toFixed(1) + '" text-anchor="middle" style="fill:' + lCol + ';font-size:10px;font-weight:800">' + esc(lFmt(lv)) + '</text>';
+      out += '<text x="' + x.toFixed(1) + '" y="' + yTxt.toFixed(1) + '" text-anchor="middle" style="fill:' + (isProjMode() ? pCol('ink') : lCol) + ';font-size:' + (isProjMode() ? '11px' : '10px') + ';font-weight:800">' + esc(lFmt(lv)) + '</text>';
     });
   }
 
@@ -1281,7 +1427,7 @@ function hbarsSvg(rows, sfxFn){
   var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg">';
   for(var i = 0; i <= 4; i++){
     var v = mx * i / 4;
-    s += '<line x1="' + xPos(v).toFixed(1) + '" x2="' + xPos(v).toFixed(1) + '" y1="4" y2="' + (H - 22) + '" stroke="#f1e9c8"/>';
+    s += '<line x1="' + xPos(v).toFixed(1) + '" x2="' + xPos(v).toFixed(1) + '" y1="4" y2="' + (H - 22) + '" stroke="' + pCol('grid') + '" stroke-width="' + (isProjMode() ? '1.2' : '1') + '" text-anchor="middle"/>';
     s += '<text x="' + xPos(v).toFixed(1) + '" y="' + (H - 7) + '" text-anchor="middle">' + num(v) + '</text>';
   }
   rows.forEach(function(r, idx){
@@ -1607,94 +1753,61 @@ function attachExtractionTools(){
   var mainEl = $('v-' + tabName);
   if(!mainEl) return;
 
-  var items = getTabExtractables(mainEl);
   var oldBar = mainEl.querySelector('.tab-ext-bar');
   if(oldBar) oldBar.remove();
-  if(!items.length) return;
+  mainEl.querySelectorAll('.ext-pick-badge, .corner-ext-box').forEach(function(n){ n.remove(); });
 
-  // Agregar indicador discreto en cada tarjeta seleccionable
+  var items = getTabExtractables(mainEl);
   items.forEach(function(it, idx){
     it.el.setAttribute('data-ext-idx', String(idx));
-    if(it.el.classList.contains('card')){
-      var hd = it.el.querySelector('.card-hd');
-      if(hd){
-        var oldBadge = hd.querySelector('.ext-pick-badge');
-        if(oldBadge) oldBadge.remove();
-        var badge = document.createElement('span');
-        badge.className = 'ext-pick-badge noprint';
-        badge.textContent = 'Seleccionar';
-        hd.appendChild(badge);
-      }
+    var targetHdr = it.el.classList.contains('card') ? it.el.querySelector('.card-hd') : it.el.querySelector('h2');
+    if(!targetHdr) return;
+
+    var box = document.createElement('span');
+    box.className = 'corner-ext-box noprint';
+    box.style.cssText = 'display:inline-flex;align-items:center;gap:5px;margin-left:auto;';
+
+    if(it.kind === 'chart'){
+      box.innerHTML = ''
+        + '<select class="ui-select corner-mode-sel" style="padding:2px 22px 2px 8px;font-size:11px;height:24px" aria-label="Formato de gráfico">'
+        + '<option value="copy">Imagen</option>'
+        + '<option value="png">PNG</option>'
+        + '<option value="svg">SVG</option>'
+        + '</select>'
+        + '<button type="button" class="ext-btn corner-copy-btn" style="padding:2px 8px;font-size:11px;height:24px">Copiar</button>';
+    }else if(it.kind === 'table'){
+      box.innerHTML = ''
+        + '<select class="ui-select corner-mode-sel" style="padding:2px 22px 2px 8px;font-size:11px;height:24px" aria-label="Formato de tabla">'
+        + '<option value="copy">Tabla</option>'
+        + '<option value="xlsx">Excel</option>'
+        + '<option value="print">Imprimir</option>'
+        + '</select>'
+        + '<button type="button" class="ext-btn corner-copy-btn" style="padding:2px 8px;font-size:11px;height:24px">Copiar</button>';
+    }else{
+      box.innerHTML = ''
+        + '<select class="ui-select corner-mode-sel" style="padding:2px 22px 2px 8px;font-size:11px;height:24px" aria-label="Acción de bloque">'
+        + '<option value="copy">Texto</option>'
+        + '<option value="print">Imprimir</option>'
+        + '</select>'
+        + '<button type="button" class="ext-btn corner-copy-btn" style="padding:2px 8px;font-size:11px;height:24px">Copiar</button>';
     }
+
+    var sel = box.querySelector('.corner-mode-sel');
+    var btn = box.querySelector('.corner-copy-btn');
+    sel.onchange = function(){
+      btn.textContent = this.value === 'copy' ? 'Copiar' : (this.options[this.selectedIndex].text);
+    };
+    btn.onclick = function(ev){
+      ev.stopPropagation();
+      var mode = sel.value;
+      if(it.kind === 'chart') extractChartAction(it.el, mode);
+      else if(it.kind === 'table') extractTableAction(it.el, mode);
+      else extractBlockAction(it.el, mode);
+    };
+
+    targetHdr.appendChild(box);
   });
-
-  var savedIdx = EXT_STATE.selectedByTab[tabName] || 0;
-  if(savedIdx >= items.length) savedIdx = 0;
-
-  var bar = document.createElement('div');
-  bar.className = 'tab-ext-bar noprint';
-
-  var optsHtml = items.map(function(it, idx){
-    var prefix = it.kind === 'chart' ? '📈 Gráfico: ' : (it.kind === 'table' ? '📋 Tabla: ' : '📝 Bloque: ');
-    return '<option value="' + idx + '"' + (idx === savedIdx ? ' selected' : '') + '>' + esc(prefix + it.title) + '</option>';
-  }).join('');
-
-  bar.innerHTML = ''
-    + '<span class="ext-label">📤 Extraer elemento:</span>'
-    + '<select aria-label="Seleccionar gráfico o tabla de esta pestaña">' + optsHtml + '</select>'
-    + '<span class="ext-btns"></span>';
-
-  var subEl = mainEl.querySelector('.sub');
-  if(subEl && subEl.nextSibling){
-    mainEl.insertBefore(bar, subEl.nextSibling);
-  }else{
-    mainEl.insertBefore(bar, mainEl.firstChild);
-  }
-
-  var selEl = bar.querySelector('select');
-  selEl.onchange = function(){
-    applyTabSelection(tabName, items, Number(this.value));
-  };
-
-  applyTabSelection(tabName, items, savedIdx);
 }
-
-document.addEventListener('click', function(e){
-  // 1) Clic en botón de acción de la barra única
-  var btn = e.target && e.target.closest ? e.target.closest('[data-ext]') : null;
-  if(btn){
-    var act = btn.getAttribute('data-ext');
-    var mainEl = $('v-' + U.tab);
-    if(!mainEl) return;
-    var items = getTabExtractables(mainEl);
-    var idx = EXT_STATE.selectedByTab[U.tab] || 0;
-    var targetItem = items[idx];
-    if(!targetItem) return;
-
-    if(act === 'chart-copy') extractChartAction(targetItem.el, 'copy');
-    else if(act === 'chart-png') extractChartAction(targetItem.el, 'png');
-    else if(act === 'chart-svg') extractChartAction(targetItem.el, 'svg');
-    else if(act === 'tbl-copy') extractTableAction(targetItem.el, 'copy');
-    else if(act === 'tbl-xlsx') extractTableAction(targetItem.el, 'xlsx');
-    else if(act === 'tbl-print') extractTableAction(targetItem.el, 'print');
-    else if(act === 'diag-copy') extractBlockAction(targetItem.el, 'copy');
-    else if(act === 'diag-print') extractBlockAction(targetItem.el, 'print');
-    return;
-  }
-
-  // 2) Clic directo en el badge o encabezado de cualquier gráfico/tabla para seleccionarlo
-  var pickBadge = e.target && e.target.closest ? e.target.closest('.ext-pick-badge') : null;
-  var pickHdr = e.target && e.target.closest ? e.target.closest('.card-hd, .ext-block h2') : null;
-  if(pickBadge || pickHdr){
-    var container = (pickBadge || pickHdr).closest('[data-ext-idx]');
-    if(container){
-      var mainEl2 = $('v-' + U.tab);
-      var items2 = mainEl2 ? getTabExtractables(mainEl2) : [];
-      var newIdx = Number(container.getAttribute('data-ext-idx'));
-      applyTabSelection(U.tab, items2, newIdx);
-    }
-  }
-});
 
 document.addEventListener('mousemove', function(e){
   var tip = $('tip');
@@ -1785,28 +1898,28 @@ function renderResumen(){
     if(h1[idx] != null){ aPrevY += g(h1[idx]); cumPrevY.push(aPrevY); } else { cumPrevY.push(null); }
   });
 
-  $('resDailyLeg').innerHTML = legendHtml([['Real','#f7b500'],['Proyectado','#ffd84d'],['Mes anterior','#94a3b8'],['Meta diaria','#d62828']]);
+  $('resDailyLeg').innerHTML = legendHtml([['Real',pCol('gold')],['Proyectado',pCol('goldLight')],['Mes anterior',pCol('gray')],['Meta diaria',pCol('red')]]);
   $('resDailyChart').innerHTML = renderSvgChart({
     W: 780, H: 250,
     cats: hab.map(function(dN){ return pad(fromDay(dN).d); }),
     tipTitles: hab.map(function(dN){ return DOWN[dow(dN)] + ' ' + fD(dN); }),
     series: [
-      { name:'Venta diaria', type:'bar', color:'#f7b500', vals:dVals, fadeFrom:(isCur && el < hab.length) ? el : null },
-      { name:MC[pm.m] + ' (mismo día hábil)', type:'line', color:'#94a3b8', dash:true, w:1.6, vals:prevVals }
+      { name:'Venta diaria', type:'bar', color:pCol('gold'), vals:dVals, fadeFrom:(isCur && el < hab.length) ? el : null },
+      { name:MC[pm.m] + ' (mismo día hábil)', type:'line', color:pCol('gray'), dash:true, w:1.8, vals:prevVals }
     ],
-    refs: (isCur && metaDaily > 0) ? [{ v:metaDaily, color:'#d62828', label:'Meta diaria' }] : []
+    refs: (isCur && metaDaily > 0) ? [{ v:metaDaily, color:pCol('red'), label:'Meta diaria' }] : []
   });
 
-  $('resCumLeg').innerHTML = legendHtml([['Acumulado','#14213d'],['Proyección','#f7b500'],['Meta','#d62828'],[MESES[m]+' '+(y-1),'#e66c37']]);
+  $('resCumLeg').innerHTML = legendHtml([['Acumulado',pCol('navy')],['Proyección',pCol('gold')],['Meta',pCol('red')],[MESES[m]+' '+(y-1),pCol('orange')]]);
   $('resCumChart').innerHTML = renderSvgChart({
     W: 440, H: 250,
     cats: hab.map(function(dN){ return pad(fromDay(dN).d); }),
     tipTitles: hab.map(function(dN){ return 'Día hábil ' + fD(dN); }),
     series: [
-      { name:'Acumulado real', type:'line', color:'#14213d', w:2.5, vals:cumReal },
-      { name:'Proyección', type:'line', color:'#f7b500', dash:true, w:2.2, vals:cumProj },
-      { name:'Meta acumulada', type:'line', color:'#d62828', w:1.6, vals:cumMeta },
-      { name:MESES[m]+' '+(y-1), type:'line', color:'#e66c37', w:1.5, vals:cumPrevY }
+      { name:'Acumulado real', type:'line', color:pCol('navy'), w:2.6, vals:cumReal },
+      { name:'Proyección', type:'line', color:pCol('gold'), dash:true, w:2.3, vals:cumProj },
+      { name:'Meta acumulada', type:'line', color:pCol('red'), w:1.8, vals:cumMeta },
+      { name:MESES[m]+' '+(y-1), type:'line', color:pCol('orange'), w:1.8, vals:cumPrevY }
     ]
   });
 
@@ -1832,9 +1945,9 @@ function renderResumen(){
   $('resWeekChart').innerHTML = renderSvgChart({
     W: 640, H: 240, cats: wCats,
     series: [
-      { name:'Real', type:'bar', color:'#f7b500', vals:wReal },
-      { name:'Real + proy.', type:'line', color:'#14213d', dash:true, dots:true, vals:wTotal },
-      { name:'Meta semanal', type:'line', color:'#d62828', dots:true, vals:wMeta }
+      { name:'Real', type:'bar', color:pCol('gold'), vals:wReal },
+      { name:'Real + proy.', type:'line', color:pCol('navy'), dash:true, dots:true, vals:wTotal },
+      { name:'Meta semanal', type:'line', color:pCol('red'), dots:true, vals:wMeta }
     ]
   });
 
@@ -1863,6 +1976,162 @@ function renderResumen(){
   });
   htmlT += '</tbody></table></div>';
   $('resRouteTable').innerHTML = htmlT;
+
+  if(U.resMode === 'sem'){
+    var wsCur = weekStart(U.cutoff);
+    var weCur = Math.min(wsCur + 6, U.cutoff);
+    var wDays = [];
+    for(var dW = wsCur; dW <= weCur; dW++){
+      if(isNonWorkingDay(dW) && !g(dW)) continue;
+      wDays.push(dW);
+    }
+    var wTotVal = sumR(g, wsCur, weCur);
+    var wTotCj = sumR(gDay(1), wsCur, weCur);
+    var wPrevStart = wsCur - 7, wPrevEnd = weCur - 7;
+    var wPrevVal = sumR(g, wPrevStart, wPrevEnd);
+    var wHb = habIn(wsCur, weCur);
+
+    var rWeekRows = U.selR.map(function(rk){
+      var mpR = U.byRuta.get(rk);
+      var sW = 0, cW = 0, sPrevW = 0;
+      var byDayVals = wDays.map(function(dDay){
+        var pairD = mpR && mpR.get(dDay);
+        var valD = pairD ? pairD[k] : 0;
+        sW += valD;
+        return valD;
+      });
+      if(mpR){
+        for(var dP = wsCur; dP <= weCur; dP++){ var p1 = mpR.get(dP); if(p1) cW += p1[1]; }
+        for(var dQ = wPrevStart; dQ <= wPrevEnd; dQ++){ var p2 = mpR.get(dQ); if(p2) sPrevW += p2[k]; }
+      }
+      var mRMonth = (mi && mi.byRuta[rk]) ? mi.byRuta[rk] : 0;
+      var mRWeek = mRMonth > 0 ? (mRMonth * (Math.max(1, wHb) / Math.max(1, hab.length))) : 0;
+      var avgPriceW = (U.measure === 'imp' && cW > 0) ? (sW / cW) : 245;
+      var mRWeekMeas = U.measure === 'imp' ? (mRWeek * avgPriceW) : mRWeek;
+      return {
+        rk: rk,
+        sW: sW,
+        cW: cW,
+        sPrevW: sPrevW,
+        mRWeekMeas: mRWeekMeas,
+        byDayVals: byDayVals
+      };
+    }).filter(function(item){ return Math.abs(item.sW) > 0.01 || Math.abs(item.sPrevW) > 0.01 || item.mRWeekMeas > 0; })
+      .sort(function(a,b){ return b.sW - a.sW; });
+
+    $('resTitle').textContent = 'Resumen ejecutivo · Sem. ' + fDs(wsCur) + '–' + fDs(weCur) + ' (' + MESES[m] + ' ' + y + ')';
+    $('resSub').textContent = 'Semana operativa (Vie–Jue) · Corte ' + fD(U.cutoff) + ' · ' + wHb + ' días hábiles en semana';
+    $('resCallout').innerHTML = '<b>Análisis semana en curso (' + fDs(wsCur) + ' al ' + fDs(weCur) + ').</b> '
+      + 'Venta semanal acumulada: <b>' + fm(wTotVal) + '</b> (' + num(wTotCj) + ' cajas) en ' + wHb + ' días hábiles · '
+      + 'Variación vs semana anterior: <b>' + pctS(dl(wTotVal, wPrevVal), 0) + '</b> (' + fm(wPrevVal) + ').';
+
+    $('resKpis').innerHTML = [
+      kpiCard('Venta semanal', fm(wTotVal), 'Sem. ' + fDs(wsCur) + '–' + fDs(weCur)),
+      kpiCard(k ? 'Cajas semana' : 'Importe semana', k ? num(wTotCj) : mshort(sumR(gDay(0), wsCur, weCur)), wHb + ' días hábiles'),
+      kpiCard('vs sem. anterior', pctS(dl(wTotVal, wPrevVal), 0), 'Ant.: <b>' + fm(wPrevVal) + '</b>'),
+      kpiCard('Prom. diario sem.', fm(wHb ? wTotVal / wHb : 0), 'Ritmo semanal'),
+      kpiCard('Rutas activas', num(rWeekRows.length), 'De ' + U.selR.length + ' seleccionadas'),
+      kpiCard('Acumulado mes', fm(mtdVal), el + ' de ' + hab.length + ' días hábiles')
+    ].join('');
+
+    var wDayCats = wDays.map(function(dItem){ return DOWN[dow(dItem)] + ' ' + pad(fromDay(dItem).d); });
+    var wDayTitles = wDays.map(function(dItem){ return DOWN[dow(dItem)] + ' ' + fD(dItem); });
+    var wDayVals = wDays.map(function(dItem){ return g(dItem); });
+    var wPrevDayVals = wDays.map(function(dItem){ return g(dItem - 7); });
+    var wMetaDayRef = (mi && metaDaily > 0) ? metaDaily : 0;
+
+    $('resDailyLeg').innerHTML = legendHtml([['Semana actual',pCol('gold')],['Semana anterior',pCol('gray')],['Meta diaria',pCol('red')]]);
+    $('resDailyChart').innerHTML = renderSvgChart({
+      W: 780, H: 250,
+      cats: wDayCats,
+      tipTitles: wDayTitles,
+      labels: wDayVals,
+      series: [
+        { name:'Semana actual', type:'bar', color:pCol('gold'), vals:wDayVals },
+        { name:'Semana anterior', type:'line', color:pCol('gray'), dash:true, dots:true, vals:wPrevDayVals }
+      ],
+      refs: wMetaDayRef > 0 ? [{ v:wMetaDayRef, color:pCol('red'), label:'Meta diaria' }] : []
+    });
+
+    var cumWActual = [], cumWPrev = [], acWA = 0, acWP = 0;
+    wDays.forEach(function(dItem){
+      acWA += g(dItem);
+      acWP += g(dItem - 7);
+      cumWActual.push(acWA);
+      cumWPrev.push(acWP);
+    });
+    $('resCumLeg').innerHTML = legendHtml([['Acum. semana actual',pCol('navy')],['Acum. semana anterior',pCol('orange')]]);
+    $('resCumChart').innerHTML = renderSvgChart({
+      W: 440, H: 250,
+      cats: wDayCats,
+      tipTitles: wDayTitles,
+      series: [
+        { name:'Semana actual', type:'line', color:pCol('navy'), w:2.6, dots:true, vals:cumWActual },
+        { name:'Semana anterior', type:'line', color:pCol('orange'), w:2.0, dots:true, vals:cumWPrev }
+      ]
+    });
+
+    // Gráfico: Venta semanal por ruta (semana en curso)
+    $('resWeekChart').innerHTML = renderSvgChart({
+      W: 640, H: 245,
+      cats: rWeekRows.map(function(x){ return 'Ruta ' + x.rk; }),
+      tipTitles: rWeekRows.map(function(x){ return 'Ruta ' + x.rk + ' (Sem. ' + fDs(wsCur) + '–' + fDs(weCur) + ')'; }),
+      labels: rWeekRows.map(function(x){ return x.sW; }),
+      series: [
+        { name:'Venta semanal', type:'bar', color:pCol('gold'), vals:rWeekRows.map(function(x){ return x.sW; }) },
+        { name:'Sem. anterior', type:'line', color:pCol('navy'), dots:true, vals:rWeekRows.map(function(x){ return x.sPrevW; }) },
+        { name:'Meta semanal est.', type:'line', color:pCol('red'), dots:true, vals:rWeekRows.map(function(x){ return x.mRWeekMeas > 0 ? x.mRWeekMeas : null; }) }
+      ]
+    });
+
+    // Tabla en tarjeta derecha: Venta semanal por ruta, Dif. vs meta (rojo/verde) y Venta semanal x día x ruta
+    var dayColsTot = wDays.map(function(){ return 0; });
+    var wTotMetaMeas = 0, hasAnyWeekMeta = false;
+    rWeekRows.forEach(function(it){
+      if(it.mRWeekMeas > 0){
+        hasAnyWeekMeta = true;
+        wTotMetaMeas += it.mRWeekMeas;
+      }
+    });
+
+    var fmtDiffBadge = function(diffVal){
+      if(diffVal == null || !isFinite(diffVal)) return '—';
+      var dTxt = (diffVal >= 0 ? '+' : '-') + fm(Math.abs(diffVal));
+      if(diffVal < 0){
+        return '<span style="display:inline-block;padding:2px 7px;border-radius:8px;background:#ffe2e2;color:#b91c1c;font-weight:800;border:1px solid #fca5a5">' + esc(dTxt) + '</span>';
+      }
+      return '<span style="display:inline-block;padding:2px 7px;border-radius:8px;background:#e8f7ee;color:#15803d;font-weight:800;border:1px solid #86efac">' + esc(dTxt) + '</span>';
+    };
+
+    var weekGridHtml = '<div class="tw"><table class="t"><thead><tr>'
+      + '<th>Ruta</th><th>Venta sem.</th><th>Dif. vs meta</th><th>vs sem. ant.</th>'
+      + wDays.map(function(dItem){ return '<th>' + DOWN[dow(dItem)] + ' ' + pad(fromDay(dItem).d) + '</th>'; }).join('')
+      + '</tr></thead><tbody>';
+
+    rWeekRows.forEach(function(item){
+      var varW = dl(item.sW, item.sPrevW);
+      var diffMetaW = item.mRWeekMeas > 0 ? (item.sW - item.mRWeekMeas) : null;
+      var dayCells = item.byDayVals.map(function(dvVal, dIdx){
+        dayColsTot[dIdx] += dvVal;
+        return '<td>' + (dvVal ? fm(dvVal) : '—') + '</td>';
+      }).join('');
+      weekGridHtml += '<tr><td><b>Ruta ' + esc(item.rk) + '</b></td>'
+        + '<td><b>' + fm(item.sW) + '</b></td>'
+        + '<td>' + fmtDiffBadge(diffMetaW) + '</td>'
+        + '<td>' + pctS(varW, 0) + '</td>'
+        + dayCells + '</tr>';
+    });
+
+    var totDiffMetaW = hasAnyWeekMeta ? (wTotVal - wTotMetaMeas) : null;
+    weekGridHtml += '<tr class="tot"><td>Total semana</td>'
+      + '<td>' + fmF(wTotVal) + '</td>'
+      + '<td>' + fmtDiffBadge(totDiffMetaW) + '</td>'
+      + '<td>' + pctS(dl(wTotVal, wPrevVal), 0) + '</td>'
+      + dayColsTot.map(function(dtVal){ return '<td>' + fm(dtVal) + '</td>'; }).join('')
+      + '</tr></tbody></table></div>';
+
+    $('resRouteTable').innerHTML = weekGridHtml;
+  }
 }
 
 /* ==================== PÁGINA 2: PERÍODO ==================== */
@@ -1913,7 +2182,7 @@ function renderPeriodo(){
   }
   var refsPer = [];
   if(metaBaseDay > 0){
-    refsPer.push({ v: metaBaseDay, color: '#d62828', label: 'Meta diaria: ' + fm(metaBaseDay) });
+    refsPer.push({ v: metaBaseDay, color: pCol('red'), label: 'Meta diaria: ' + fm(metaBaseDay) });
     $('perDailyMetaHint').textContent = 'Meta diaria: ' + fm(metaBaseDay) + ' · Rojo = diferencia negativa vs meta';
   }else{
     $('perDailyMetaHint').textContent = sameMonthRange ? 'Sin meta configurada en ' + MESES[oA.m] : 'Rango multimensual sin meta única';
@@ -1930,15 +2199,15 @@ function renderPeriodo(){
     cats.push(len > 40 ? fDs(d) : String(fromDay(d).d));
     tt.push(DOWN[dow(d)] + ' ' + fD(d));
     vals.push(valD);
-    cols.push(belowMeta ? '#d62828' : (dow(d) === 6 ? '#14213d' : '#f7b500'));
-    lblColors.push(belowMeta ? '#d62828' : '#14213d');
+    cols.push(belowMeta ? pCol('red') : (dow(d) === 6 ? pCol('navy') : pCol('gold')));
+    lblColors.push(belowMeta ? pCol('red') : pCol('ink'));
     lblAnchors.push(valD);
 
     if(diffD != null){
       var dTxt = (diffD >= 0 ? '+' : '-') + fm(Math.abs(diffD));
-      var dCol = diffD >= 0 ? '#86efac' : '#fca5a5';
+      var dCol = diffD >= 0 ? pCol('greenSoft') : pCol('redSoft');
       diffLabels.push(dTxt);
-      diffLabelColors.push(belowMeta ? '#d62828' : '#1a9a4f');
+      diffLabelColors.push(belowMeta ? pCol('red') : pCol('green'));
       extraTips.push('<br><span style="color:' + dCol + '">Δ vs meta: <b>' + esc(dTxt) + '</b> (Meta: ' + esc(fm(targetD)) + ')</span>');
     }else{
       diffLabels.push('');
@@ -1972,16 +2241,16 @@ function renderPeriodo(){
 
   if(pdMode === 'line'){
     $('perDailyLeg').innerHTML = legendHtml([
-      ['Venta diaria (línea)', '#14213d'],
-      ['Tendencia lineal', '#2563eb'],
-      ['Punto debajo de meta', '#d62828'],
-      ['Línea de meta', '#d62828']
+      ['Venta diaria (línea)', pCol('navy')],
+      ['Tendencia lineal', pCol('blue')],
+      ['Punto debajo de meta', pCol('red')],
+      ['Línea de meta', pCol('red')]
     ]);
     var lineSeries = [
-      { name: 'Venta (' + unitLbl() + ')', type:'line', color:'#14213d', w:2.4, dots:true, vals:vals }
+      { name: 'Venta (' + unitLbl() + ')', type:'line', color:pCol('navy'), w:2.6, dots:true, vals:vals }
     ];
     if(trendVals){
-      lineSeries.push({ name: 'Tendencia', type:'line', color:'#2563eb', w:2.2, dash:true, dots:false, vals:trendVals });
+      lineSeries.push({ name: 'Tendencia', type:'line', color:pCol('blue'), w:2.4, dash:true, dots:false, vals:trendVals });
     }
     var svgLine = renderSvgChart({
       W: 900, H: 270, ml: 56, cats: cats, tipTitles: tt, extraTips: extraTips, rot: len > 40,
@@ -2005,10 +2274,10 @@ function renderPeriodo(){
     var bandL = iwl / Math.max(1, vals.length);
     var ptsOverlay = '<g>';
     vals.forEach(function(vv, idxL){
-      if(lblColors[idxL] === '#d62828'){
+      if(lblColors[idxL] === pCol('red')){
         var pxL = mgl.l + bandL * (idxL + 0.5);
         var pyL = yPosL(vv);
-        ptsOverlay += '<circle cx="' + pxL.toFixed(1) + '" cy="' + pyL.toFixed(1) + '" r="4.3" fill="#d62828" stroke="#ffffff" stroke-width="1.3"/>';
+        ptsOverlay += '<circle cx="' + pxL.toFixed(1) + '" cy="' + pyL.toFixed(1) + '" r="4.6" fill="' + pCol('red') + '" stroke="#ffffff" stroke-width="1.3"/>';
       }
     });
     ptsOverlay += '</g>';
@@ -2016,17 +2285,17 @@ function renderPeriodo(){
     $('perDailyChart').innerHTML = svgLine;
   }else{
     $('perDailyLeg').innerHTML = legendHtml([
-      ['Debajo de meta (diferencia)', '#d62828'],
-      ['En / arriba de meta', '#f7b500'],
-      ['Sábado en meta', '#14213d'],
-      ['Línea de meta', '#d62828']
+      ['Debajo de meta (diferencia)', pCol('red')],
+      ['En / arriba de meta', pCol('gold')],
+      ['Sábado en meta', pCol('navy')],
+      ['Línea de meta', pCol('red')]
     ]);
 
     $('perDailyChart').innerHTML = renderSvgChart({
       W: 900, H: 270, ml: 56, cats: cats, tipTitles: tt, extraTips: extraTips, rot: len > 40,
       labels: vals, labelColors: lblColors, labelAnchorVals: lblAnchors,
       diffLabels: diffLabels, diffLabelColors: diffLabelColors,
-      series: [{ name: 'Venta (' + unitLbl() + ')', type:'bar', colors:cols, color:'#f7b500', vals:vals }],
+      series: [{ name: 'Venta (' + unitLbl() + ')', type:'bar', colors:cols, color:pCol('gold'), vals:vals }],
       refs: refsPer
     });
   }
@@ -2135,14 +2404,14 @@ function renderPeriodo(){
   var weekStarts = [];
   for(var w = weekStart(a); w <= b; w += 7) weekStarts.push(w);
   var chartRoutes = rList.map(function(x){ return x.rk; });
-  var weekPalette = ['#f7b500','#14213d','#2563eb','#1a9a4f','#e66c37','#6b007b','#01b8aa','#d98200'];
+  var weekPalette = [pCol('gold'),pCol('navy'),pCol('blue'),pCol('green'),pCol('orange'),pCol('purple'),pCol('teal'),pCol('goldLight')];
 
   $('perWeekRouteSub').textContent = weekStarts.length + ' sem. op. (Vie–Jue) · ' + chartRoutes.length + ' rutas';
   var wLegItems = weekStarts.map(function(ws, idx){
     return ['Sem ' + (idx + 1) + ' (' + fDs(ws) + '–' + fDs(Math.min(ws + 6, b)) + ')', weekPalette[idx % weekPalette.length]];
   });
-  wLegItems.push(['Meta ruta', '#d62828']);
-  wLegItems.push(['Brecha vs meta', '#fca5a5']);
+  wLegItems.push(['Meta ruta', pCol('red')]);
+  wLegItems.push(['Brecha vs meta', pCol('redSoft')]);
   $('perWeekLeg').innerHTML = legendHtml(wLegItems);
 
   var wSeries = weekStarts.map(function(ws, wIdx){
@@ -2232,14 +2501,14 @@ function renderPeriodo(){
         var gapH = Math.abs(yBarTop - yMeta);
         if(gapH > 1){
           var isFaltante = barTopVal < mVal;
-          var fillCol = isFaltante ? 'url(#gapHatchedRed)' : '#16a34a';
-          var strokeCol = isFaltante ? '#d62828' : '#16a34a';
+          var fillCol = isFaltante ? 'url(#gapHatchedRed)' : pCol('green');
+          var strokeCol = isFaltante ? pCol('red') : pCol('green');
           var fillOp = isFaltante ? '0.85' : '0.14';
           overlay += '<rect x="' + xStart.toFixed(1) + '" y="' + yTopGap.toFixed(1) + '" width="' + Math.max(2, xEnd - xStart).toFixed(1) + '" height="' + gapH.toFixed(1) + '" rx="3" fill="' + fillCol + '" fill-opacity="' + fillOp + '" stroke="' + strokeCol + '" stroke-width="1" stroke-dasharray="3 2"/>';
         }
 
-        overlay += '<line x1="' + (xStart - 2).toFixed(1) + '" x2="' + (xEnd + 2).toFixed(1) + '" y1="' + yMeta.toFixed(1) + '" y2="' + yMeta.toFixed(1) + '" stroke="#d62828" stroke-width="2.4" stroke-dasharray="5 3"/>';
-        overlay += '<circle cx="' + (xEnd + 2).toFixed(1) + '" cy="' + yMeta.toFixed(1) + '" r="2.8" fill="#d62828"/>';
+        overlay += '<line x1="' + (xStart - 2).toFixed(1) + '" x2="' + (xEnd + 2).toFixed(1) + '" y1="' + yMeta.toFixed(1) + '" y2="' + yMeta.toFixed(1) + '" stroke="' + pCol('red') + '" stroke-width="2.6" stroke-dasharray="5 3"/>';
+        overlay += '<circle cx="' + (xEnd + 2).toFixed(1) + '" cy="' + yMeta.toFixed(1) + '" r="3" fill="' + pCol('red') + '"/>';
       }
     }
 
@@ -2311,8 +2580,8 @@ function renderSemanas(){
     cats: wRows.map(function(r){ return fDs(r.ws); }),
     rot: wRows.length > 8,
     series: [
-      { name:'Venta semanal', type:'bar', color:'#f7b500', vals:wRows.map(function(r){ return r.tot; }) },
-      { name:'Ritmo ×6 días', type:'line', color:'#14213d', dots:true, vals:wRows.map(function(r){ return isFinite(r.avg) ? r.avg*6 : null; }) }
+      { name:'Venta semanal', type:'bar', color:pCol('gold'), vals:wRows.map(function(r){ return r.tot; }) },
+      { name:'Ritmo ×6 días', type:'line', color:pCol('navy'), dots:true, vals:wRows.map(function(r){ return isFinite(r.avg) ? r.avg*6 : null; }) }
     ]
   });
 
@@ -2324,8 +2593,8 @@ function renderSemanas(){
     cats: mList.map(function(ym){ return MC[ym[1]] + ' ' + String(ym[0]).slice(2); }),
     rot: mList.length > 7,
     series: [
-      { name:'Prom. día hábil', type:'bar', color:'#f7b500', vals:mStats.map(function(s){ return s.avgTot; }) },
-      { name:'Venta total mes', type:'line', color:'#14213d', dots:true, vals:mStats.map(function(s){ return s.tot; }) }
+      { name:'Prom. día hábil', type:'bar', color:pCol('gold'), vals:mStats.map(function(s){ return s.avgTot; }) },
+      { name:'Venta total mes', type:'line', color:pCol('navy'), dots:true, vals:mStats.map(function(s){ return s.tot; }) }
     ]
   });
 
@@ -2424,22 +2693,22 @@ function renderProyeccion(){
     }
   }
 
-  $('proyYearLeg').innerHTML = legendHtml([[String(y-2),'#6b007b'],[String(y-1),'#e66c37'],[String(y)+' (tenue = proy.)','#f7b500']]);
+  $('proyYearLeg').innerHTML = legendHtml([[String(y-2),pCol('purple')],[String(y-1),pCol('orange')],[String(y)+' (tenue = proy.)',pCol('gold')]]);
   $('proyYearChart').innerHTML = renderSvgChart({
     W: 660, H: 245, cats: MC,
     series: [
-      { name:String(y-2), type:'bar', color:'#6b007b', vals:y2Arr },
-      { name:String(y-1), type:'bar', color:'#e66c37', vals:y1Arr },
-      { name:String(y), type:'bar', color:'#f7b500', vals:mForecast, fadeFrom:m0 }
+      { name:String(y-2), type:'bar', color:pCol('purple'), vals:y2Arr },
+      { name:String(y-1), type:'bar', color:pCol('orange'), vals:y1Arr },
+      { name:String(y), type:'bar', color:pCol('gold'), vals:mForecast, fadeFrom:m0 }
     ]
   });
 
   // Comparativo por día hábil (mes actual vs mes anterior y año anterior)
   var pm = prevM(y, m0);
   var comps = [
-    { y:y, m:m0, lbl:MESES[m0]+' '+y, col:'#f7b500', w:2.6 },
-    { y:pm.y, m:pm.m, lbl:MC[pm.m]+' '+pm.y, col:'#14213d', w:1.8 },
-    { y:y-1, m:m0, lbl:MC[m0]+' '+(y-1), col:'#e66c37', w:1.7 }
+    { y:y, m:m0, lbl:MESES[m0]+' '+y, col:pCol('gold'), w:2.8 },
+    { y:pm.y, m:pm.m, lbl:MC[pm.m]+' '+pm.y, col:pCol('navy'), w:2.0 },
+    { y:y-1, m:m0, lbl:MC[m0]+' '+(y-1), col:pCol('orange'), w:1.9 }
   ];
   var maxHab = Math.max.apply(null, comps.map(function(cObj){ return habilList(cObj.y, cObj.m).length; }).concat([1]));
   var habCats = [];
@@ -2645,7 +2914,7 @@ function renderSku(){
     cats: top8.map(function(x){ return x.sku.length > 16 ? x.sku.slice(0,15)+'…' : x.sku; }),
     tipTitles: top8.map(function(x){ return x.sku + ' (' + x.marca + ')'; }),
     rot: true,
-    series: [{ name: unitLbl(), type:'bar', color:'#f7b500', vals: top8.map(function(x){ return x[idxVal]; }) }]
+    series: [{ name: unitLbl(), type:'bar', color:pCol('gold'), vals: top8.map(function(x){ return x[idxVal]; }) }]
   });
 
   var tHtml = '<div class="tw"><table class="t"><thead><tr><th>Producto</th><th>Marca</th><th>Cajas</th><th>Importe</th><th>Mix</th><th>Cob. ruta-día</th></tr></thead><tbody>';
@@ -2702,6 +2971,13 @@ function renderHeaderAndBar(){
 
   document.querySelectorAll('[data-meas]').forEach(function(b){
     b.classList.toggle('on', b.dataset.meas === U.measure);
+  });
+  document.body.classList.toggle('proj-mode', U.viewMode === 'proj');
+  document.querySelectorAll('[data-vmode]').forEach(function(b){
+    b.classList.toggle('on', b.dataset.vmode === U.viewMode);
+  });
+  document.querySelectorAll('[data-resmode]').forEach(function(b){
+    b.classList.toggle('on', b.dataset.resmode === U.resMode);
   });
 
   var tags = [];
@@ -3057,6 +3333,21 @@ $('qMonth').onchange = function(){
 document.querySelectorAll('[data-meas]').forEach(function(btn){
   btn.onclick = function(){
     U.measure = btn.dataset.meas;
+    renderAll();
+  };
+});
+
+document.querySelectorAll('[data-vmode]').forEach(function(btn){
+  btn.onclick = function(){
+    U.viewMode = btn.dataset.vmode;
+    renderAll();
+    showToast(U.viewMode === 'proj' ? 'Vista Proyector Alto Contraste activada' : 'Vista Estándar activada');
+  };
+});
+
+document.querySelectorAll('[data-resmode]').forEach(function(btn){
+  btn.onclick = function(){
+    U.resMode = btn.dataset.resmode;
     renderAll();
   };
 });
