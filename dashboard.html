@@ -482,17 +482,12 @@ body.proj-mode nav button[aria-selected="true"]{
         <div id="resDailyChart"></div>
       </div>
       <div class="card">
-        <div class="card-hd"><b>Acumulado vs meta y año anterior</b><small>Ritmo del mes</small></div>
-        <div id="resCumLeg" class="leg"></div>
-        <div id="resCumChart"></div>
-      </div>
-    </div>
-    <div class="grid">
-      <div class="card">
         <div class="card-hd"><b>Semanas operativas del mes (Vie–Jue)</b><small>Real vs proyección</small></div>
         <div id="resWeekChart"></div>
       </div>
-      <div class="card">
+    </div>
+    <div class="grid">
+      <div class="card wide">
         <div class="card-hd"><b>Rutas: venta y avance de meta</b><small id="resRouteHint">Ordenadas por venta</small></div>
         <div id="resRouteTable"></div>
       </div>
@@ -917,6 +912,7 @@ var S = {
   user: 'equipo',
   logo: '',
   metas: {},   // { 'YYYY-MM': { t: totalCajas, r: { '1': 0.14, ... } } }
+  dailyMetas: {}, // { 'YYYY-MM-DD': { '1': metaCajasDiaRuta, ... } }
   sales: {},   // { 'YYYY-MM-DD': { '1': cajas, ... } }
   sku: {},     // { 'YYYY-MM-DD': { r: { '1': { t355, t600, t2l, yau, titan, tot } } } }
   off: [],     // días no hábiles ['YYYY-MM-DD']
@@ -1038,6 +1034,7 @@ function loadSharedLocal(){
       S.user = raw.user || S.user;
       S.logo = raw.logo || '';
       S.metas = (raw.metas && typeof raw.metas === 'object') ? raw.metas : {};
+      S.dailyMetas = (raw.dailyMetas && typeof raw.dailyMetas === 'object') ? raw.dailyMetas : {};
       S.sales = (raw.sales && typeof raw.sales === 'object') ? raw.sales : {};
       S.sku = (raw.sku && typeof raw.sku === 'object') ? raw.sku : {};
       S.off = Array.isArray(raw.off) ? raw.off.slice() : [];
@@ -1050,7 +1047,7 @@ function saveSharedLocal(){
   try{
     localStorage.setItem(SHARED_KEY, JSON.stringify({
       name: S.name, user: S.user, logo: S.logo,
-      metas: S.metas, sales: S.sales, sku: S.sku,
+      metas: S.metas, dailyMetas: S.dailyMetas, sales: S.sales, sku: S.sku,
       off: S.off, clients: S.clients
     }));
   }catch(e){}
@@ -2003,11 +2000,31 @@ function renderMetaDispersionAndVariance(y, m, mi){
   var hasMeta = !!(mi && mi.total > 0 && hab.length > 0);
   var baseBoxDay = hasMeta ? (mi.total / hab.length) : 0;
 
+  var hasDailyMetaAny = false;
+  dayRows.forEach(function(dN){
+    var dsKey = fISO(dN);
+    if(S.dailyMetas && S.dailyMetas[dsKey]){
+      activeR.forEach(function(rk){
+        if(S.dailyMetas[dsKey][rk] != null && isFinite(Number(S.dailyMetas[dsKey][rk]))) hasDailyMetaAny = true;
+      });
+    }
+  });
+  var hasEffectiveMeta = hasMeta || hasDailyMetaAny;
+
   var routeGoalBoxDay = {};
   activeR.forEach(function(rk){
     var mR = (mi && mi.byRuta && mi.byRuta[rk] != null) ? mi.byRuta[rk] : 0;
     routeGoalBoxDay[rk] = (hasMeta && mR > 0) ? (mR / hab.length) : 0;
   });
+  var getDayRouteGoalMeas = function(rk, dN, nh, fDow){
+    var dsKey = fISO(dN);
+    var explicitDay = S.dailyMetas && S.dailyMetas[dsKey] && S.dailyMetas[dsKey][rk];
+    if(explicitDay != null && isFinite(Number(explicitDay))){
+      return toMeas(Number(explicitDay));
+    }
+    if(nh || !hasMeta) return 0;
+    return toMeas(routeGoalBoxDay[rk] * fDow);
+  };
 
   // 1) Tabla opcional: Meta diaria por ruta (sin etiqueta "meta/día") y acumulado
   var goalsBox = $('resDailyRouteGoalsBox');
@@ -2021,7 +2038,7 @@ function renderMetaDispersionAndVariance(y, m, mi){
     goalsBox.hidden = !U_SHOW_DAILY_ROUTE_GOALS;
     if(U_SHOW_DAILY_ROUTE_GOALS){
       if($('resDailyRouteGoalsSub')) $('resDailyRouteGoalsSub').textContent = MESES[m] + ' ' + y + ' · ' + unitLbl();
-      if(!hasMeta){
+      if(!hasEffectiveMeta){
         $('resDailyRouteGoalsTable').innerHTML = '<div class="callout">No hay meta configurada para <b>' + esc(MESES[m] + ' ' + y) + '</b>. Configúrala en <b>⚙️ Metas y días</b>.</div>';
       }else{
         var gHdr = '<div class="tw"><table class="t"><thead><tr>'
@@ -2038,10 +2055,10 @@ function renderMetaDispersionAndVariance(y, m, mi){
           var dowFactor = (!nh && U.dowAdj) ? U.fac[dow(dN)] : (!nh ? 1 : 0);
           var rowDaySum = 0;
           var rCells = activeR.map(function(rk){
-            var valR = toMeas(routeGoalBoxDay[rk] * dowFactor);
+            var valR = getDayRouteGoalMeas(rk, dN, nh, dowFactor);
             rDaySums[rk] += valR;
             rowDaySum += valR;
-            return '<td>' + (nh ? '<span class="small">Desc.</span>' : fm(valR)) + '</td>';
+            return '<td>' + (nh && valR <= 0 ? '<span class="small">Desc.</span>' : fm(valR)) + '</td>';
           }).join('');
           totDaySum += rowDaySum;
           cumGoalAll += rowDaySum;
@@ -2094,39 +2111,39 @@ function renderMetaDispersionAndVariance(y, m, mi){
     var rCells = activeR.map(function(rk){
       var pair = U.byRuta.get(rk) && U.byRuta.get(rk).get(dN);
       var sVal = pair ? pair[k] : 0;
-      var gVal = hasMeta ? toMeas(routeGoalBoxDay[rk] * fDow) : 0;
+      var gVal = getDayRouteGoalMeas(rk, dN, nh, fDow);
       rCumSale[rk] += sVal;
       rCumGoal[rk] += gVal;
       daySaleAll += sVal;
       dayGoalAll += gVal;
 
       var diffBadge = '';
-      if(hasMeta && rCumGoal[rk] > 0){
+      if(hasEffectiveMeta && rCumGoal[rk] > 0){
         diffBadge = renderDiffBadge(rCumSale[rk] - rCumGoal[rk]);
       }
-      return '<td><b>' + fm(rCumSale[rk]) + '</b> <span class="small">/ ' + (hasMeta ? fm(rCumGoal[rk]) : '—') + '</span>' + diffBadge + '</td>';
+      return '<td><b>' + fm(rCumSale[rk]) + '</b> <span class="small">/ ' + (hasEffectiveMeta ? fm(rCumGoal[rk]) : '—') + '</span>' + diffBadge + '</td>';
     }).join('');
 
     totCumSale += daySaleAll;
     totCumGoal += dayGoalAll;
-    var totDiffDay = hasMeta ? (totCumSale - totCumGoal) : NaN;
+    var totDiffDay = hasEffectiveMeta ? (totCumSale - totCumGoal) : NaN;
 
     rvHtml += '<tr class="' + (nh ? 'nh' : '') + '">'
       + '<td>' + fD(dN) + '</td><td>' + DOWN[dow(dN)] + '</td>'
       + rCells
       + '<td><b>' + fmF(totCumSale) + '</b></td>'
-      + '<td>' + (hasMeta ? fmF(totCumGoal) : '—') + '</td>'
+      + '<td>' + (hasEffectiveMeta ? fmF(totCumGoal) : '—') + '</td>'
       + '<td>' + (isFinite(totDiffDay) ? renderDiffBadge(totDiffDay) : '—') + '</td></tr>';
   });
 
-  var finalDiff = hasMeta ? (totCumSale - totCumGoal) : NaN;
+  var finalDiff = hasEffectiveMeta ? (totCumSale - totCumGoal) : NaN;
   rvHtml += '<tr class="tot"><td>Cierre</td><td></td>'
     + activeR.map(function(rk){
-      var diffR = hasMeta ? ((rCumSale[rk] - rCumGoal[rk]) >= 0 ? '+' : '-') + fm(Math.abs(rCumSale[rk] - rCumGoal[rk])) : '—';
-      return '<td>' + fm(rCumSale[rk]) + ' / ' + (hasMeta ? fm(rCumGoal[rk]) : '—') + ' (' + diffR + ')</td>';
+      var diffR = hasEffectiveMeta ? ((rCumSale[rk] - rCumGoal[rk]) >= 0 ? '+' : '-') + fm(Math.abs(rCumSale[rk] - rCumGoal[rk])) : '—';
+      return '<td>' + fm(rCumSale[rk]) + ' / ' + (hasEffectiveMeta ? fm(rCumGoal[rk]) : '—') + ' (' + diffR + ')</td>';
     }).join('')
     + '<td>' + fmF(totCumSale) + '</td>'
-    + '<td>' + (hasMeta ? fmF(totCumGoal) : '—') + '</td>'
+    + '<td>' + (hasEffectiveMeta ? fmF(totCumGoal) : '—') + '</td>'
     + '<td>' + (isFinite(finalDiff) ? (((finalDiff >= 0 ? '+' : '-') + fm(Math.abs(finalDiff)))) : '—') + '</td></tr></tbody></table></div>';
   if($('resRouteVsCumGoalTable')) $('resRouteVsCumGoalTable').innerHTML = rvHtml;
 
@@ -2136,11 +2153,11 @@ function renderMetaDispersionAndVariance(y, m, mi){
     var nh = isNonWorkingDay(dN);
     var fDow = (!nh && U.dowAdj) ? U.fac[dow(dN)] : (!nh ? 1 : 0);
     var sDay = g(dN);
-    var mDay = hasMeta ? toMeas(baseBoxDay * fDow) : 0;
-    var vDiff = hasMeta ? (sDay - mDay) : sDay;
+    var mDay = hasDailyMetaAny ? activeR.reduce(function(acc, rk){ return acc + getDayRouteGoalMeas(rk, dN, nh, fDow); }, 0) : (hasMeta ? toMeas(baseBoxDay * fDow) : 0);
+    var vDiff = hasEffectiveMeta ? (sDay - mDay) : sDay;
 
     varCats.push(pad(fromDay(dN).d));
-    varTips.push(DOWN[dow(dN)] + ' ' + fD(dN) + ' · Venta: ' + fm(sDay) + (hasMeta ? (' · Meta día: ' + fm(mDay)) : ''));
+    varTips.push(DOWN[dow(dN)] + ' ' + fD(dN) + ' · Venta: ' + fm(sDay) + (hasEffectiveMeta ? (' · Meta día: ' + fm(mDay)) : ''));
     varVals.push(vDiff);
     varColors.push(vDiff >= 0 ? pCol('green') : pCol('red'));
     varDiffLbls.push((vDiff >= 0 ? '+' : '-') + fm(Math.abs(vDiff)));
@@ -2164,7 +2181,7 @@ function renderMetaDispersionAndVariance(y, m, mi){
       series: [
         { name: 'Variación vs meta día', type: 'bar', colors: varColors, color: pCol('green'), vals: varVals }
       ],
-      refs: hasMeta ? [{ v: 0, color: pCol('navy'), label: 'Meta del día (0)' }] : []
+      refs: hasEffectiveMeta ? [{ v: 0, color: pCol('navy'), label: 'Meta del día (0)' }] : []
     });
   }
 }
@@ -2186,25 +2203,47 @@ function renderResumen(){
   var altVal = sumR(gDay(1 - k), st, en);
 
   var mi = metaForMonth(y, m);
+  var mStartDay = monthStart(y, m), mEndDay = monthEnd(y, m);
+  var hasMonthDailyMeta = hasExplicitDailyMetasInRange(mStartDay, mEndDay, mi ? mi.rutas : U.selR);
+  var avgPriceRes = 245;
+  if(U.measure === 'imp'){
+    var sumI = 0, sumC = 0;
+    var rPool = (mi && mi.rutas && mi.rutas.length) ? mi.rutas : U.selR;
+    rPool.forEach(function(rk){
+      var mp = U.RA.get(rk);
+      if(!mp) return;
+      mp.forEach(function(pair, dayN){ if(dayN >= st && dayN <= en){ sumI += pair[0]; sumC += pair[1]; } });
+    });
+    if(sumC > 0) avgPriceRes = sumI / sumC;
+  }
+  var toResMeas = function(bx){ return U.measure === 'imp' ? (bx * avgPriceRes) : bx; };
+  var dailyGoalBoxesByDay = new Map();
+  var monthDailyGoalBoxesTotal = 0;
+  var cumDailyGoalBoxesToCutoff = 0;
+  for(var dScan = mStartDay; dScan <= mEndDay; dScan++){
+    var gbDay = getDailyGoalBoxesForDay(dScan, y, m, mi, mi ? mi.rutas : U.selR);
+    dailyGoalBoxesByDay.set(dScan, gbDay);
+    monthDailyGoalBoxesTotal += gbDay;
+    if(dScan <= en) cumDailyGoalBoxesToCutoff += gbDay;
+  }
+  var effMonthGoalBoxes = hasMonthDailyMeta ? monthDailyGoalBoxesTotal : (mi ? mi.total : 0);
   var metaDaily = 0, cmVal = '—', cmSub = '<span class="pill">Sin meta en ' + MESES[m] + '</span>';
-  if(mi){
-    var gMetaC = gSel(mi.rutas, 1);
+  if(mi || hasMonthDailyMeta){
+    var targetRoutes = (mi && mi.rutas && mi.rutas.length) ? mi.rutas : U.selR;
+    var gMetaC = gSel(targetRoutes, 1);
     var mtdC = sumR(gMetaC, st, en);
     var pjC = projectMonth(gMetaC, y, m).proj;
-    cmVal = pct(mtdC / mi.total, 0);
-    var pCls = semCls(pjC / mi.total);
-    cmSub = 'Proy. <b class="' + pCls + '">' + pct(pjC / mi.total, 0) + '</b> · Meta ' + num(mi.total) + ' cjs';
-    if(U.measure === 'cj'){
-      metaDaily = mi.total / Math.max(1, mi.hab);
-    }else{
-      var sumI = 0, sumC = 0;
-      mi.rutas.forEach(function(rk){
-        var mp = U.RA.get(rk);
-        if(!mp) return;
-        mp.forEach(function(pair, dayN){ if(dayN >= st && dayN <= en){ sumI += pair[0]; sumC += pair[1]; } });
-      });
-      var avgP = sumC ? sumI / sumC : 245;
-      metaDaily = (mi.total / Math.max(1, mi.hab)) * avgP;
+    cmVal = effMonthGoalBoxes > 0 ? pct(mtdC / effMonthGoalBoxes, 0) : '—';
+    var pCls = effMonthGoalBoxes > 0 ? semCls(pjC / effMonthGoalBoxes) : '';
+    cmSub = (effMonthGoalBoxes > 0 ? ('Proy. <b class="' + pCls + '">' + pct(pjC / effMonthGoalBoxes, 0) + '</b> · ') : '')
+      + 'Meta ' + num(effMonthGoalBoxes) + ' cjs' + (hasMonthDailyMeta ? ' (disp. diaria)' : '');
+    if(hasMonthDailyMeta){
+      var activeGoalDays = 0, sumActiveBoxes = 0;
+      dailyGoalBoxesByDay.forEach(function(bv){ if(bv > 0){ activeGoalDays++; sumActiveBoxes += bv; } });
+      var avgBoxes = activeGoalDays > 0 ? (sumActiveBoxes / activeGoalDays) : 0;
+      metaDaily = toResMeas(avgBoxes);
+    }else if(mi && mi.total > 0){
+      metaDaily = toResMeas(mi.total / Math.max(1, mi.hab));
     }
   }
 
@@ -2228,17 +2267,27 @@ function renderResumen(){
   var ph = habilList(pm.y, pm.m), h1 = habilList(y - 1, m);
   var aReal = 0, aPrevY = 0;
 
-  hab.forEach(function(dN, idx){
-    var isReal = dN <= U.cutoff;
-    var vDay = isReal ? g(dN) : pr.base * (U.dowAdj ? U.fac[dow(dN)] : 1) * (1 + U.uplift / 100);
-    dVals.push(vDay);
-    prevVals.push(ph[idx] != null ? g(ph[idx]) : null);
-    aReal += vDay;
-    cumReal.push(isReal ? aReal : null);
-    cumProj.push((!isReal || idx === el - 1) ? aReal : null);
-    cumMeta.push(mi && metaDaily > 0 ? metaDaily * (idx + 1) : null);
-    if(h1[idx] != null){ aPrevY += g(h1[idx]); cumPrevY.push(aPrevY); } else { cumPrevY.push(null); }
+  var runningDailyMeta = 0;
+  var allMonthDays = [];
+  for(var md = mStartDay; md <= mEndDay; md++) allMonthDays.push(md);
+  allMonthDays.forEach(function(dN){
+    var gb = dailyGoalBoxesByDay.get(dN) || 0;
+    runningDailyMeta += toResMeas(gb);
+    var nhD = isNonWorkingDay(dN);
+    if(!nhD || gb > 0 || g(dN) > 0){
+      var isReal = dN <= U.cutoff;
+      var vDay = isReal ? g(dN) : (nhD ? 0 : pr.base * (U.dowAdj ? U.fac[dow(dN)] : 1) * (1 + U.uplift / 100));
+      dVals.push(vDay);
+      var hIdx = hab.indexOf(dN);
+      prevVals.push((hIdx >= 0 && ph[hIdx] != null) ? g(ph[hIdx]) : null);
+      aReal += vDay;
+      cumReal.push(isReal ? aReal : null);
+      cumProj.push((!isReal || dN === en) ? aReal : null);
+      cumMeta.push((mi || hasMonthDailyMeta) ? runningDailyMeta : null);
+      if(hIdx >= 0 && h1[hIdx] != null){ aPrevY += g(h1[hIdx]); cumPrevY.push(aPrevY); } else { cumPrevY.push(null); }
+    }
   });
+  var curDayGoalMeas = toResMeas(dailyGoalBoxesByDay.get(en) || 0);
 
   $('resDailyLeg').innerHTML = legendHtml([['Real',pCol('gold')],['Proyectado',pCol('goldLight')],['Mes anterior',pCol('gray')],['Meta diaria',pCol('red')]]);
   $('resDailyChart').innerHTML = renderSvgChart({
@@ -2249,38 +2298,28 @@ function renderResumen(){
       { name:'Venta diaria', type:'bar', color:pCol('gold'), vals:dVals, fadeFrom:(isCur && el < hab.length) ? el : null },
       { name:MC[pm.m] + ' (mismo día hábil)', type:'line', color:pCol('gray'), dash:true, w:1.8, vals:prevVals }
     ],
-    refs: (isCur && metaDaily > 0) ? [{ v:metaDaily, color:pCol('red'), label:'Meta diaria' }] : []
+    refs: (isCur && (curDayGoalMeas > 0 || metaDaily > 0)) ? [{ v:(hasMonthDailyMeta ? curDayGoalMeas : metaDaily), color:pCol('red'), label:(hasMonthDailyMeta ? 'Meta hoy' : 'Meta diaria') }] : []
   });
 
-  $('resCumLeg').innerHTML = legendHtml([['Acumulado',pCol('navy')],['Proyección',pCol('gold')],['Meta',pCol('red')],[MESES[m]+' '+(y-1),pCol('orange')]]);
-  $('resCumChart').innerHTML = renderSvgChart({
-    W: 440, H: 250,
-    cats: hab.map(function(dN){ return pad(fromDay(dN).d); }),
-    tipTitles: hab.map(function(dN){ return 'Día hábil ' + fD(dN); }),
-    series: [
-      { name:'Acumulado real', type:'line', color:pCol('navy'), w:2.6, vals:cumReal },
-      { name:'Proyección', type:'line', color:pCol('gold'), dash:true, w:2.3, vals:cumProj },
-      { name:'Meta acumulada', type:'line', color:pCol('red'), w:1.8, vals:cumMeta },
-      { name:MESES[m]+' '+(y-1), type:'line', color:pCol('orange'), w:1.8, vals:cumPrevY }
-    ]
-  });
+
 
   var wStarts = [];
   for(var ws = weekStart(st); ws <= monthEnd(y, m); ws += 7) wStarts.push(ws);
   var wCats = [], wReal = [], wTotal = [], wMeta = [];
   wStarts.forEach(function(ws, i){
-    var rSum = 0, pSum = 0, hCount = 0;
+    var rSum = 0, pSum = 0, hCount = 0, wGoalMeas = 0;
     for(var dN = ws; dN < ws + 7; dN++){
       var o = fromDay(dN);
       if(o.y !== y || o.m !== m) continue;
       if(!isNonWorkingDay(dN)) hCount++;
+      wGoalMeas += toResMeas(dailyGoalBoxesByDay.get(dN) || 0);
       if(dN <= U.cutoff) rSum += g(dN);
       else if(!isNonWorkingDay(dN)) pSum += pr.base * (U.dowAdj ? U.fac[dow(dN)] : 1) * (1 + U.uplift / 100);
     }
     wCats.push('S' + (i + 1) + ' (' + fDs(ws) + ')');
     wReal.push(rSum);
     wTotal.push(rSum + pSum);
-    wMeta.push(mi && metaDaily > 0 ? metaDaily * hCount : null);
+    wMeta.push((mi || hasMonthDailyMeta) ? (hasMonthDailyMeta ? wGoalMeas : (metaDaily * hCount)) : null);
   });
 
   $('resWeekChart').innerHTML = renderSvgChart({
@@ -2302,19 +2341,53 @@ function renderResumen(){
     }
     var mR = (mi && mi.byRuta[rk]) ? mi.byRuta[rk] : 0;
     var cR = mR ? (sumR(gR(rk, 1), st, en) / mR) : NaN;
-    return { rk:rk, v:vCur, c:cCur, pv:vPrev, mR:mR, cR:cR };
+    var prR = projectMonth(gR(rk, k), y, m);
+    var prRCj = projectMonth(gR(rk, 1), y, m);
+    var expMetaCj = mR > 0 ? (mR * (el / Math.max(1, hab.length))) : null;
+    var diffCj = expMetaCj != null ? (cCur - expMetaCj) : null;
+    return { rk:rk, v:vCur, c:cCur, pv:vPrev, mR:mR, cR:cR, diffCj:diffCj, projMeas:prR.proj, projCj:prRCj.proj };
   }).filter(function(x){ return Math.abs(x.v) > 0.1 || Math.abs(x.pv) > 0.1 || x.mR > 0; })
     .sort(function(a,b){ return b.v - a.v; });
 
   var totR = sum(rRows.map(function(x){ return x.v; }));
-  var htmlT = '<div class="tw free"><table class="t"><thead><tr><th>Ruta</th><th>Venta</th><th>Part.</th><th>vs mes ant.</th><th>Avance meta</th></tr></thead><tbody>';
+  var totDiffCj = 0, hasTotDiffCj = false, totProjMeas = 0, totProjCj = 0;
+  rRows.forEach(function(x){
+    if(x.diffCj != null){ hasTotDiffCj = true; totDiffCj += x.diffCj; }
+    totProjMeas += x.projMeas;
+    totProjCj += x.projCj;
+  });
+
+  var fmtCjDiff = function(dv){
+    if(dv == null || !isFinite(dv)) return '—';
+    var sgn = dv >= 0 ? '+' : '-';
+    var txt = sgn + num(Math.abs(dv)) + ' cjs';
+    if(dv < 0){
+      return '<span style="display:inline-block;padding:2px 7px;border-radius:8px;background:#ffe2e2;color:#b91c1c;font-weight:800;border:1px solid #fca5a5">' + esc(txt) + '</span>';
+    }
+    return '<span style="display:inline-block;padding:2px 7px;border-radius:8px;background:#e8f7ee;color:#15803d;font-weight:800;border:1px solid #86efac">' + esc(txt) + '</span>';
+  };
+
+  var htmlT = '<div class="tw free"><table class="t"><thead><tr><th>Ruta</th><th>Venta</th><th>Part.</th><th>vs mes ant.</th><th>Dif. cajas</th><th>Proy. ruta</th><th>Avance meta</th></tr></thead><tbody>';
   rRows.forEach(function(x){
     var barHtml = x.mR > 0
       ? '<div class="bar" style="margin:2px 0;height:7px"><i style="width:' + clamp(x.cR*100,0,100).toFixed(0) + '%;background:' + semCol(x.cR/(el/Math.max(1,hab.length))) + '"></i></div><span class="small">' + pct(x.cR,0) + ' de ' + num(x.mR) + '</span>'
       : '<span class="small">Sin meta</span>';
-    htmlT += '<tr><td><b>Ruta ' + esc(x.rk) + '</b></td><td><b>' + fm(x.v) + '</b></td><td>' + pct(totR ? x.v/totR : NaN, 0) + '</td><td>' + pctS(dl(x.v, x.pv), 0) + '</td><td style="min-width:110px">' + barHtml + '</td></tr>';
+    var proyCell = '<b>' + fm(x.projMeas) + '</b>' + (U.measure === 'imp' ? '<br><span class="small">' + num(x.projCj) + ' cjs</span>' : '');
+    htmlT += '<tr><td><b>Ruta ' + esc(x.rk) + '</b></td>'
+      + '<td><b>' + fm(x.v) + '</b></td>'
+      + '<td>' + pct(totR ? x.v/totR : NaN, 0) + '</td>'
+      + '<td>' + pctS(dl(x.v, x.pv), 0) + '</td>'
+      + '<td>' + fmtCjDiff(x.diffCj) + '</td>'
+      + '<td>' + proyCell + '</td>'
+      + '<td style="min-width:110px">' + barHtml + '</td></tr>';
   });
-  htmlT += '</tbody></table></div>';
+  htmlT += '<tr class="tot"><td>Total</td>'
+    + '<td>' + fmF(totR) + '</td>'
+    + '<td>100%</td>'
+    + '<td>—</td>'
+    + '<td>' + (hasTotDiffCj ? fmtCjDiff(totDiffCj) : '—') + '</td>'
+    + '<td>' + fmF(totProjMeas) + (U.measure === 'imp' ? ' <span class="small">(' + num(totProjCj) + ' cjs)</span>' : '') + '</td>'
+    + '<td>—</td></tr></tbody></table></div>';
   $('resRouteTable').innerHTML = htmlT;
   renderAvgByDaySection(st, en, MESES[m] + ' ' + y);
   renderMetaDispersionAndVariance(y, m, mi);
@@ -2395,23 +2468,7 @@ function renderResumen(){
       refs: wMetaDayRef > 0 ? [{ v:wMetaDayRef, color:pCol('red'), label:'Meta diaria' }] : []
     });
 
-    var cumWActual = [], cumWPrev = [], acWA = 0, acWP = 0;
-    wDays.forEach(function(dItem){
-      acWA += g(dItem);
-      acWP += g(dItem - 7);
-      cumWActual.push(acWA);
-      cumWPrev.push(acWP);
-    });
-    $('resCumLeg').innerHTML = legendHtml([['Acum. semana actual',pCol('navy')],['Acum. semana anterior',pCol('orange')]]);
-    $('resCumChart').innerHTML = renderSvgChart({
-      W: 440, H: 250,
-      cats: wDayCats,
-      tipTitles: wDayTitles,
-      series: [
-        { name:'Semana actual', type:'line', color:pCol('navy'), w:2.6, dots:true, vals:cumWActual },
-        { name:'Semana anterior', type:'line', color:pCol('orange'), w:2.0, dots:true, vals:cumWPrev }
-      ]
-    });
+
 
     $('resWeekChart').innerHTML = renderSvgChart({
       W: 640, H: 245,
@@ -2443,14 +2500,48 @@ function renderResumen(){
       return '<span style="display:inline-block;padding:2px 7px;border-radius:8px;background:#e8f7ee;color:#15803d;font-weight:800;border:1px solid #86efac">' + esc(dTxt) + '</span>';
     };
 
+    var remDaysMonth = Math.max(0, hab.length - el);
     var weekGridHtml = '<div class="tw"><table class="t"><thead><tr>'
       + '<th>Ruta</th><th>Venta sem.</th><th>Dif. vs meta</th><th>vs sem. ant.</th>'
+      + '<th>Obj. 100%</th><th>Obj. 90%</th>'
       + wDays.map(function(dItem){ return '<th>' + DOWN[dow(dItem)] + ' ' + pad(fromDay(dItem).d) + '</th>'; }).join('')
       + '</tr></thead><tbody>';
+
+    var totObj100 = 0, totObj90 = 0, hasAnyObj = false;
 
     rWeekRows.forEach(function(item){
       var varW = dl(item.sW, item.sPrevW);
       var diffMetaW = item.mRWeekMeas > 0 ? (item.sW - item.mRWeekMeas) : null;
+      var mRMonth = (mi && mi.byRuta[item.rk]) ? mi.byRuta[item.rk] : 0;
+      var keyR = String(item.rk).replace(/^RUTA\s*/i, '').trim();
+      if(/^\d+$/.test(keyR)) keyR = String(parseInt(keyR, 10));
+      var sumDailyR = 0, hasDailyR = false;
+      for(var dRm = mStartDay; dRm <= mEndDay; dRm++){
+        var dObjRm = S.dailyMetas && S.dailyMetas[fISO(dRm)];
+        if(dObjRm && dObjRm[keyR] != null && isFinite(Number(dObjRm[keyR]))){
+          sumDailyR += Number(dObjRm[keyR]);
+          hasDailyR = true;
+        }
+      }
+      var metaMonthBoxes = hasDailyR ? sumDailyR : mRMonth;
+      var avgPriceR = (U.measure === 'imp' && item.cW > 0) ? (item.sW / item.cW) : avgPriceRes;
+      var metaMonthMeas = U.measure === 'imp' ? (metaMonthBoxes * avgPriceR) : metaMonthBoxes;
+      var mtdRouteMeas = sumR(gR(item.rk, k), st, en);
+
+      var obj100 = null, obj90 = null;
+      if(metaMonthMeas > 0){
+        hasAnyObj = true;
+        if(remDaysMonth > 0){
+          obj100 = Math.max(0, (metaMonthMeas - mtdRouteMeas) / remDaysMonth);
+          obj90 = Math.max(0, ((metaMonthMeas * 0.90) - mtdRouteMeas) / remDaysMonth);
+        }else{
+          obj100 = Math.max(0, metaMonthMeas - mtdRouteMeas);
+          obj90 = Math.max(0, (metaMonthMeas * 0.90) - mtdRouteMeas);
+        }
+        totObj100 += obj100;
+        totObj90 += obj90;
+      }
+
       var dayCells = item.byDayVals.map(function(dvVal, dIdx){
         dayColsTot[dIdx] += dvVal;
         return '<td>' + (dvVal ? fm(dvVal) : '—') + '</td>';
@@ -2459,6 +2550,8 @@ function renderResumen(){
         + '<td><b>' + fm(item.sW) + '</b></td>'
         + '<td>' + fmtDiffBadge(diffMetaW) + '</td>'
         + '<td>' + pctS(varW, 0) + '</td>'
+        + '<td><b>' + (obj100 != null ? fm(obj100) : '—') + '</b></td>'
+        + '<td>' + (obj90 != null ? fm(obj90) : '—') + '</td>'
         + dayCells + '</tr>';
     });
 
@@ -2467,6 +2560,8 @@ function renderResumen(){
       + '<td>' + fmF(wTotVal) + '</td>'
       + '<td>' + fmtDiffBadge(totDiffMetaW) + '</td>'
       + '<td>' + pctS(dl(wTotVal, wPrevVal), 0) + '</td>'
+      + '<td>' + (hasAnyObj ? fm(totObj100) : '—') + '</td>'
+      + '<td>' + (hasAnyObj ? fm(totObj90) : '—') + '</td>'
       + dayColsTot.map(function(dtVal){ return '<td>' + fm(dtVal) + '</td>'; }).join('')
       + '</tr></tbody></table></div>';
 
@@ -2504,28 +2599,28 @@ function renderPeriodo(){
   ].join('');
 
   var cats = [], tt = [], extraTips = [], vals = [], cols = [], lblColors = [], lblAnchors = [], diffLabels = [], diffLabelColors = [];
+  var toPerMeas = function(bx){ return U.measure === 'imp' ? (bx * avgPricePerBox) : bx; };
   var oA = fromDay(a), oB = fromDay(b);
   var sameMonthRange = (oA.y === oB.y && oA.m === oB.m);
   var miPer = sameMonthRange ? metaForMonth(oA.y, oA.m) : null;
+  var hasPerDailyMeta = hasExplicitDailyMetasInRange(a, b, (miPer && miPer.rutas && miPer.rutas.length) ? miPer.rutas : U.selR);
   var metaBaseDay = 0;
-  if(miPer && miPer.total > 0 && miPer.hab > 0){
-    if(U.measure === 'cj'){
-      metaBaseDay = miPer.total / miPer.hab;
-    }else{
-      var sumIP = 0, sumCP = 0;
-      miPer.rutas.forEach(function(rk){
-        var mpP = U.RA.get(rk);
-        if(!mpP) return;
-        mpP.forEach(function(pairP, dayNP){ if(dayNP >= a && dayNP <= b){ sumIP += pairP[0]; sumCP += pairP[1]; } });
-      });
-      var avgPrP = sumCP ? (sumIP / sumCP) : 245;
-      metaBaseDay = (miPer.total / miPer.hab) * avgPrP;
+  if(hasPerDailyMeta){
+    var pGoalDays = 0, pGoalBoxesSum = 0;
+    for(var dScanP = a; dScanP <= b; dScanP++){
+      var oScanP = fromDay(dScanP);
+      var miScanP = metaForMonth(oScanP.y, oScanP.m);
+      var gbScanP = getDailyGoalBoxesForDay(dScanP, oScanP.y, oScanP.m, miScanP, (miScanP && miScanP.rutas && miScanP.rutas.length) ? miScanP.rutas : U.selR);
+      if(gbScanP > 0){ pGoalDays++; pGoalBoxesSum += gbScanP; }
     }
+    metaBaseDay = pGoalDays > 0 ? toPerMeas(pGoalBoxesSum / pGoalDays) : 0;
+  }else if(miPer && miPer.total > 0 && miPer.hab > 0){
+    metaBaseDay = toPerMeas(miPer.total / miPer.hab);
   }
   var refsPer = [];
   if(metaBaseDay > 0){
-    refsPer.push({ v: metaBaseDay, color: pCol('red'), label: 'Meta diaria: ' + fm(metaBaseDay) });
-    $('perDailyMetaHint').textContent = 'Meta diaria: ' + fm(metaBaseDay) + ' · Rojo = diferencia negativa vs meta';
+    refsPer.push({ v: metaBaseDay, color: pCol('red'), label: (hasPerDailyMeta ? 'Prom. meta diaria: ' : 'Meta diaria: ') + fm(metaBaseDay) });
+    $('perDailyMetaHint').textContent = (hasPerDailyMeta ? 'Meta diaria por dispersión (prom. ' : 'Meta diaria: ') + fm(metaBaseDay) + (hasPerDailyMeta ? ')' : '') + ' · Rojo = diferencia negativa vs meta';
   }else{
     $('perDailyMetaHint').textContent = sameMonthRange ? 'Sin meta configurada en ' + MESES[oA.m] : 'Rango multimensual sin meta única';
   }
@@ -2533,8 +2628,13 @@ function renderPeriodo(){
   for(var d = a; d <= b; d++){
     var valD = g(d);
     var nhD = isNonWorkingDay(d);
-    if(nhD && !valD) continue;
-    var targetD = (metaBaseDay > 0 && !nhD) ? (U.dowAdj ? metaBaseDay * U.fac[dow(d)] : metaBaseDay) : 0;
+    var oD = fromDay(d);
+    var miD = metaForMonth(oD.y, oD.m);
+    var gbD = getDailyGoalBoxesForDay(d, oD.y, oD.m, miD, (miD && miD.rutas && miD.rutas.length) ? miD.rutas : U.selR);
+    if(nhD && !valD && gbD <= 0) continue;
+    var targetD = hasPerDailyMeta
+      ? toPerMeas(gbD)
+      : ((metaBaseDay > 0 && !nhD) ? (U.dowAdj ? metaBaseDay * U.fac[dow(d)] : metaBaseDay) : 0);
     var diffD = (targetD > 0) ? (valD - targetD) : null;
     var belowMeta = (diffD != null && diffD < 0);
 
@@ -2661,20 +2761,25 @@ function renderPeriodo(){
   };
 
   var getRutaPeriodMeta = function(rk){
-    var sYM = fromDay(a), eYM = fromDay(b);
-    var yCur = sYM.y, mCur = sYM.m, totalM = 0, hasM = false;
-    while(yCur < eYM.y || (yCur === eYM.y && mCur <= eYM.m)){
-      var fracM = metaFactorForRange(yCur, mCur);
-      if(fracM > 0){
-        var miR = metaForMonth(yCur, mCur);
-        if(miR && miR.byRuta[rk] != null){
+    var keyR = String(rk).replace(/^RUTA\s*/i, '').trim();
+    if(/^\d+$/.test(keyR)) keyR = String(parseInt(keyR, 10));
+    var totalM = 0, hasM = false;
+    for(var dR = a; dR <= b; dR++){
+      var oR = fromDay(dR);
+      var miR = metaForMonth(oR.y, oR.m);
+      var dsR = fISO(dR);
+      var dayObjR = S.dailyMetas && S.dailyMetas[dsR];
+      if(dayObjR && dayObjR[keyR] != null && isFinite(Number(dayObjR[keyR]))){
+        hasM = true;
+        totalM += toPerMeas(Number(dayObjR[keyR]));
+      }else if(!isNonWorkingDay(dR) && miR && miR.byRuta && miR.byRuta[keyR] != null){
+        var habR = habilList(oR.y, oR.m);
+        if(habR.length > 0){
           hasM = true;
-          var mBoxes = miR.byRuta[rk] * fracM;
-          totalM += (U.measure === 'imp') ? (mBoxes * avgPricePerBox) : mBoxes;
+          var fDowR = U.dowAdj ? U.fac[dow(dR)] : 1;
+          totalM += toPerMeas((Number(miR.byRuta[keyR]) / habR.length) * fDowR);
         }
       }
-      mCur++;
-      if(mCur > 11){ mCur = 0; yCur++; }
     }
     return hasM ? totalM : null;
   };
@@ -3073,8 +3178,24 @@ function renderRutas(){
     var gC = gR(rk, 1), gI = gR(rk, 0);
     var pc = projectMonth(gC, y, m, { uplift: upFrac });
     var pi = projectMonth(gI, y, m, { uplift: upFrac });
-    var metaC = (mi && mi.byRuta[rk] != null) ? mi.byRuta[rk] : null;
-    var expC = metaC != null ? metaC * (el / Math.max(1, hab.length)) : null;
+    var keyR = String(rk).replace(/^RUTA\s*/i, '').trim();
+    if(/^\d+$/.test(keyR)) keyR = String(parseInt(keyR, 10));
+    var sumDailyR = 0, sumDailyToCutR = 0, hasDailyR = false;
+    for(var dRm = monthStart(y, m); dRm <= monthEnd(y, m); dRm++){
+      var dsRm = fISO(dRm);
+      var dObjRm = S.dailyMetas && S.dailyMetas[dsRm];
+      if(dObjRm && dObjRm[keyR] != null && isFinite(Number(dObjRm[keyR]))){
+        var vRm = Number(dObjRm[keyR]);
+        sumDailyR += vRm;
+        hasDailyR = true;
+        if(dRm <= U.cutoff) sumDailyToCutR += vRm;
+      }else if(!isNonWorkingDay(dRm) && mi && mi.byRuta && mi.byRuta[keyR] != null && hab.length > 0){
+        var vEst = (Number(mi.byRuta[keyR]) / hab.length) * (U.dowAdj ? U.fac[dow(dRm)] : 1);
+        if(dRm <= U.cutoff) sumDailyToCutR += vEst;
+      }
+    }
+    var metaC = hasDailyR ? sumDailyR : ((mi && mi.byRuta[rk] != null) ? mi.byRuta[rk] : null);
+    var expC = metaC != null ? (hasDailyR ? sumDailyToCutR : (metaC * (el / Math.max(1, hab.length)))) : null;
     var cumpl = (metaC != null && metaC > 0) ? (pc.proj / metaC) : NaN;
     var gap = metaC != null ? (metaC - pc.proj) : null;
     var reqD = (metaC != null && pc.rem > 0) ? Math.max(0, (metaC - pc.mtd) / pc.rem) : null;
@@ -3388,7 +3509,7 @@ async function persistSharedToCloudAndLocal(){
     await Promise.all([
       DB_FB.doc('app/config').set({
         name: S.name, user: S.user, logo: S.logo,
-        metas: S.metas, off: S.off, updatedAt: Date.now()
+        metas: S.metas, dailyMetas: S.dailyMetas, off: S.off, updatedAt: Date.now()
       }, { merge: true }),
       DB_FB.doc('app/sales').set({ sales: S.sales, updatedAt: Date.now() }, { merge: true }),
       DB_FB.doc('app/sku').set({ sku: S.sku, updatedAt: Date.now() }, { merge: true })
@@ -3414,12 +3535,15 @@ function parseCsvRows(txt){
 }
 
 async function readGridFile(file){
-  if(/\.csv$/i.test(file.name)) return parseCsvRows(await file.text());
+  if(/\.csv$/i.test(file.name)) return { grid: parseCsvRows(await file.text()), sheetName: file.name };
   if(typeof XLSX === 'undefined') throw new Error('Librería XLSX no disponible');
   var buf = await file.arrayBuffer();
   var wb = XLSX.read(buf, { type: 'array' });
-  var sh = wb.Sheets[wb.SheetNames[0]];
-  return XLSX.utils.sheet_to_json(sh, { header: 1, raw: true });
+  var targetSheet = wb.SheetNames.find(function(n){
+    return normSheetName(n).indexOf('dispersion diaria') >= 0;
+  }) || wb.SheetNames[0];
+  var sh = wb.Sheets[targetSheet];
+  return { grid: XLSX.utils.sheet_to_json(sh, { header: 1, raw: true }), sheetName: targetSheet };
 }
 
 function serialOrDateToDay(v){
@@ -3435,7 +3559,136 @@ function serialOrDateToDay(v){
   return null;
 }
 
-function processUploadedGrid(rows, fname){
+function normSheetName(s){
+  return String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+}
+
+function parseDailyDispersionSheet(rows, fname, sheetName){
+  if(!rows || !rows.length) return null;
+  var headerIdx = -1, dateCol = -1, routeCols = [];
+
+  for(var r = 0; r < Math.min(15, rows.length); r++){
+    var row = rows[r] || [];
+    var dIdx = row.findIndex(function(c){ return /^(fecha|dia|día)$/i.test(String(c || '').trim()); });
+    var found = [];
+    row.forEach(function(c, idx){
+      var txt = String(c == null ? '' : c).trim();
+      var m = /^(?:ruta\s*)?(\d+)$/i.exec(txt);
+      if(m && idx !== dIdx){
+        found.push({ col: idx, ruta: String(parseInt(m[1], 10)) });
+      }
+    });
+    if(dIdx >= 0 && found.length){
+      headerIdx = r;
+      dateCol = dIdx;
+      routeCols = found;
+      break;
+    }
+  }
+  if(headerIdx < 0) return null;
+
+  var dailyMetasMap = {};
+  var daysCount = 0;
+
+  for(var i = headerIdx + 1; i < rows.length; i++){
+    var line = rows[i] || [];
+    var dayNum = serialOrDateToDay(line[dateCol]);
+    if(dayNum == null) continue;
+    var ds = fISO(dayNum);
+    var mapR = {};
+    var hasVal = false;
+
+    routeCols.forEach(function(rc){
+      var val = Number(line[rc.col]);
+      if(line[rc.col] !== '' && line[rc.col] != null && isFinite(val) && val >= 0){
+        mapR[rc.ruta] = val;
+        hasVal = true;
+      }
+    });
+
+    if(hasVal){
+      dailyMetasMap[ds] = Object.assign({}, dailyMetasMap[ds] || {}, mapR);
+      daysCount++;
+    }
+  }
+
+  if(!daysCount && normSheetName(sheetName).indexOf('dispersion diaria') >= 0){
+    throw new Error('No se detectaron filas de fecha y ruta en la hoja dispersion diaria');
+  }
+  if(!daysCount) return null;
+
+  return {
+    kind: 'metas_diarias',
+    fname: fname,
+    sheetName: sheetName || 'dispersion diaria',
+    daysCount: daysCount,
+    dailyMetasMap: dailyMetasMap
+  };
+}
+
+
+function hasExplicitDailyMetasInRange(dStart, dEnd, routes){
+  if(!S.dailyMetas) return false;
+  var rList = (routes && routes.length) ? routes : U.selR;
+  for(var dN = dStart; dN <= dEnd; dN++){
+    var dsKey = fISO(dN);
+    var dayObj = S.dailyMetas[dsKey];
+    if(!dayObj) continue;
+    for(var i = 0; i < rList.length; i++){
+      var rk = String(rList[i]).replace(/^RUTA\s*/i, '').trim();
+      if(/^\d+$/.test(rk)) rk = String(parseInt(rk, 10));
+      if(dayObj[rk] != null && isFinite(Number(dayObj[rk]))) return true;
+    }
+  }
+  return false;
+}
+
+function getDailyGoalBoxesForDay(dayNum, y, m, mi, routes){
+  var rList = (routes && routes.length) ? routes : (mi && mi.rutas && mi.rutas.length ? mi.rutas : U.selR);
+  var dsKey = fISO(dayNum);
+  var dayObj = S.dailyMetas && S.dailyMetas[dsKey];
+  var hab = habilList(y, m);
+  var nh = isNonWorkingDay(dayNum);
+  var fDow = (!nh && U.dowAdj) ? U.fac[dow(dayNum)] : (!nh ? 1 : 0);
+  var sumBoxes = 0;
+  var foundAny = false;
+
+  rList.forEach(function(rk){
+    var keyR = String(rk).replace(/^RUTA\s*/i, '').trim();
+    if(/^\d+$/.test(keyR)) keyR = String(parseInt(keyR, 10));
+    if(dayObj && dayObj[keyR] != null && isFinite(Number(dayObj[keyR]))){
+      sumBoxes += Number(dayObj[keyR]);
+      foundAny = true;
+    }else if(!nh && mi && mi.byRuta && mi.byRuta[keyR] != null && hab.length > 0){
+      sumBoxes += (Number(mi.byRuta[keyR]) / hab.length) * fDow;
+    }
+  });
+
+  if(foundAny) return sumBoxes;
+  if(nh || !mi || !(mi.total > 0) || !hab.length) return 0;
+  return (mi.total / hab.length) * fDow;
+}
+
+function getRutaGoalBoxesForDay(rk, dayNum, y, m, mi){
+  var keyR = String(rk).replace(/^RUTA\s*/i, '').trim();
+  if(/^\d+$/.test(keyR)) keyR = String(parseInt(keyR, 10));
+  var ds = fISO(dayNum);
+  var dayObj = S.dailyMetas && S.dailyMetas[ds];
+  if(dayObj && dayObj[keyR] != null && isFinite(Number(dayObj[keyR]))){
+    return Number(dayObj[keyR]);
+  }
+  var hab = habilList(y, m);
+  var mR = (mi && mi.byRuta && mi.byRuta[keyR] != null) ? mi.byRuta[keyR] : 0;
+  if(!mR || !hab.length || isNonWorkingDay(dayNum)) return 0;
+  var fDow = U.dowAdj ? U.fac[dow(dayNum)] : 1;
+  return (mR / hab.length) * fDow;
+}
+
+function processUploadedGrid(rows, fname, sheetName){
+  if(normSheetName(sheetName).indexOf('dispersion diaria') >= 0){
+    var dailyParsed = parseDailyDispersionSheet(rows, fname, sheetName);
+    if(dailyParsed) return dailyParsed;
+  }
   var isD = rows.slice(0, 8).some(function(r){
     return (r||[]).some(function(cell){
       var s = String(cell||'');
@@ -3544,6 +3797,8 @@ function processUploadedGrid(rows, fname){
     return { kind:'metas', fname:fname, count:Object.keys(metasMap).length, metasMap:metasMap };
   }
 
+  var fallbackDaily = parseDailyDispersionSheet(rows, fname, sheetName);
+  if(fallbackDaily) return fallbackDaily;
   throw new Error('Columnas no reconocidas en ' + fname);
 }
 
@@ -3598,6 +3853,7 @@ async function bootSharedSource(){
       S.user = cfg.user || S.user;
       S.logo = cfg.logo || '';
       S.metas = cfg.metas || {};
+      S.dailyMetas = (cfg.dailyMetas && typeof cfg.dailyMetas === 'object') ? cfg.dailyMetas : S.dailyMetas;
       S.off = Array.isArray(cfg.off) ? cfg.off : [];
     }
     if(snaps[1].exists) S.sales = (snaps[1].data() || {}).sales || {};
@@ -3616,6 +3872,7 @@ async function bootSharedSource(){
       S.user = cfg.user || S.user;
       S.logo = cfg.logo || '';
       S.metas = cfg.metas || {};
+      S.dailyMetas = (cfg.dailyMetas && typeof cfg.dailyMetas === 'object') ? cfg.dailyMetas : S.dailyMetas;
       S.off = Array.isArray(cfg.off) ? cfg.off : [];
       saveSharedLocal();
       normalizeRowsFromShared();
@@ -3769,11 +4026,14 @@ $('inFiles').onchange = async function(){
   var msgs = [];
   for(var i = 0; i < files.length; i++){
     try{
-      var grid = await readGridFile(files[i]);
-      var parsed = processUploadedGrid(grid, files[i].name);
+      var loaded = await readGridFile(files[i]);
+      var grid = Array.isArray(loaded) ? loaded : loaded.grid;
+      var shName = Array.isArray(loaded) ? files[i].name : loaded.sheetName;
+      var parsed = processUploadedGrid(grid, files[i].name, shName);
       U.pendingFiles.push(parsed);
       if(parsed.kind === 'diario') msgs.push('• <b>' + esc(files[i].name) + '</b>: Venta del día ' + fD(parsed.day) + ' (' + num(parsed.total) + ' cjs)');
       else if(parsed.kind === 'ventas') msgs.push('• <b>' + esc(files[i].name) + '</b>: Detalle de ventas (' + num(parsed.count) + ' filas)');
+      else if(parsed.kind === 'metas_diarias') msgs.push('• <b>' + esc(files[i].name) + '</b> [' + esc(parsed.sheetName) + ']: Metas diarias (' + parsed.daysCount + ' día(s))');
       else if(parsed.kind === 'metas') msgs.push('• <b>' + esc(files[i].name) + '</b>: Tabla de metas (' + parsed.count + ' mes(es))');
     }catch(err){
       msgs.push('• <span class="bad"><b>' + esc(files[i].name) + '</b>: ' + esc(err.message) + '</span>');
@@ -3802,6 +4062,8 @@ $('btnConfirmCarga').onclick = async function(){
         if(!S.sku[ds]) S.sku[ds] = { r: {} };
         S.sku[ds].r = Object.assign({}, S.sku[ds].r || {}, p.skuMap[ds].r || {});
       });
+    }else if(p.kind === 'metas_diarias'){
+      S.dailyMetas = Object.assign({}, S.dailyMetas || {}, p.dailyMetasMap);
     }else if(p.kind === 'metas'){
       S.metas = Object.assign({}, S.metas, p.metasMap);
     }
