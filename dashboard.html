@@ -497,6 +497,39 @@ body.proj-mode nav button[aria-selected="true"]{
         <div id="resRouteTable"></div>
       </div>
     </div>
+    <div class="grid" id="resAvgDaySection">
+      <div class="card">
+        <div class="card-hd"><b>Venta promedio por día hábil</b><small id="resAvgDayChartSub">Solo días con venta</small></div>
+        <div id="resAvgDayLeg" class="leg"></div>
+        <div id="resAvgDayChart"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><b>Venta promedio por día × ruta</b><small id="resAvgDayTblSub">Sin días sin venta</small></div>
+        <div id="resAvgDayTable"></div>
+      </div>
+    </div>
+    <div id="resMetaDispSection">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 8px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:15px">Venta vs meta acumulada y variación diaria</b>
+          <span class="small" id="resMetaDispScope" style="margin:0"></span>
+        </div>
+        <button type="button" class="btn g sm noprint" id="btnToggleDailyRouteGoals">🎯 Ver metas diarias por ruta</button>
+      </div>
+      <div class="card" id="resDailyRouteGoalsBox" hidden style="margin-bottom:12px">
+        <div class="card-hd"><b>Meta diaria por ruta y acumulado</b><small id="resDailyRouteGoalsSub">Dispersión mensual</small></div>
+        <div id="resDailyRouteGoalsTable"></div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-hd"><b>Venta de rutas por día vs meta acumulada</b><small id="resRouteVsCumGoalSub">Acumulado del mes</small></div>
+        <div id="resRouteVsCumGoalTable"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><b>Variación diaria vs meta del día</b><small id="resVarVsGoalSub">Diferencia real vs meta diaria</small></div>
+        <div id="resVarVsGoalLeg" class="leg"></div>
+        <div id="resVarVsGoalChart"></div>
+      </div>
+    </div>
   </main>
 
   <!-- VISTA 2: PERÍODO Y DÍAS -->
@@ -1090,7 +1123,6 @@ function normalizeRowsFromShared(){
   });
 
   if(!rows.length){
-    // Respaldo mínimo si no hay ventas cargadas aún
     var now = new Date();
     var todayN = toDay(now.getFullYear(), now.getMonth(), now.getDate());
     rows.push({
@@ -1126,7 +1158,7 @@ function normalizeRowsFromShared(){
 }
 
 function isNonWorkingDay(d){
-  if(dow(d) === 0) return true; // Domingo de descanso
+  if(dow(d) === 0) return true;
   if(S.off && S.off.indexOf(fISO(d)) >= 0) return true;
   if(U.autoNH && d <= U.cutoff && !U.byDay.has(d)) return true;
   return false;
@@ -1194,7 +1226,6 @@ function rebuildAggregates(){
 
   U.selR = U.rutas.filter(function(r){ return !U.fRuta.size || U.fRuta.has(r); });
 
-  // Factores de día de la semana (0..6) sobre cajas de rutas seleccionadas
   var sm = Array(7).fill(0), ct = Array(7).fill(0);
   var scanned = 0;
   for(var d = U.cutoff; d >= U.minDay && scanned < 60; d--){
@@ -1445,7 +1476,7 @@ function hbarsSvg(rows, sfxFn){
 
 /* ==================== SISTEMA DE EXTRACCIÓN UNIFICADO POR PESTAÑA ==================== */
 var EXT_STATE = {
-  selectedByTab: {} // { resumen: 0, periodo: 0, ... }
+  selectedByTab: {}
 };
 
 function sanitizeFileName(str){
@@ -1827,6 +1858,317 @@ function kpiCard(lbl, val, subHtml){
   return '<div class="card" style="padding:14px"><div class="lbl">' + esc(lbl) + '</div><div class="big">' + val + '</div><div class="small">' + (subHtml || '') + '</div></div>';
 }
 
+
+function renderAvgByDaySection(startDay, endDay, scopeLabel){
+  var k = K();
+  var dowsOrder = [1, 2, 3, 4, 5, 6]; // Lun .. Sáb
+  var routesList = U.selR.slice();
+
+  var cellSum = {}, cellCnt = {};
+  routesList.forEach(function(rk){
+    cellSum[rk] = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+    cellCnt[rk] = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+  });
+  var dowSum = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+  var dowCnt = { 1:0, 2:0, 3:0, 4:0, 5:0, 6:0 };
+
+  for(var dN = startDay; dN <= endDay; dN++){
+    if(dN > U.cutoff) continue;
+    var dw = dow(dN);
+    if(dw === 0) continue;
+    var anySaleDay = false;
+    routesList.forEach(function(rk){
+      var pair = U.byRuta.get(rk) && U.byRuta.get(rk).get(dN);
+      var valM = pair ? pair[k] : 0;
+      if(valM > 0){
+        cellSum[rk][dw] += valM;
+        cellCnt[rk][dw] += 1;
+        anySaleDay = true;
+      }
+    });
+    var dayPair = U.byDay.get(dN);
+    var dayVal = dayPair ? dayPair[k] : 0;
+    if(dayVal > 0 || anySaleDay){
+      dowSum[dw] += dayVal;
+      dowCnt[dw] += 1;
+    }
+  }
+
+  var activeRoutes = routesList.filter(function(rk){
+    var totR = 0;
+    dowsOrder.forEach(function(dw){ totR += cellSum[rk][dw]; });
+    return totR > 0;
+  });
+  if(!activeRoutes.length) activeRoutes = routesList;
+
+  var avgByDow = dowsOrder.map(function(dw){
+    return dowCnt[dw] > 0 ? (dowSum[dw] / dowCnt[dw]) : 0;
+  });
+  var validAvgs = avgByDow.filter(function(v){ return v > 0; });
+  var overallAvg = validAvgs.length ? (sum(validAvgs) / validAvgs.length) : 0;
+
+  if($('resAvgDayChartSub')) $('resAvgDayChartSub').textContent = scopeLabel + ' · ' + unitLbl();
+  if($('resAvgDayTblSub')) $('resAvgDayTblSub').textContent = scopeLabel + ' · Solo días con venta';
+  if($('resAvgDayLeg')){
+    $('resAvgDayLeg').innerHTML = legendHtml([
+      ['Promedio día con venta', pCol('gold')],
+      ['Promedio general', pCol('navy')]
+    ]);
+  }
+  if($('resAvgDayChart')){
+    $('resAvgDayChart').innerHTML = renderSvgChart({
+      W: 640, H: 240,
+      cats: dowsOrder.map(function(dw){ return DOWN[dw]; }),
+      tipTitles: dowsOrder.map(function(dw){
+        return DOWN[dw] + ' (' + scopeLabel + ' · ' + dowCnt[dw] + ' día(s) con venta)';
+      }),
+      labels: avgByDow,
+      series: [
+        { name: 'Prom. ' + unitLbl(), type: 'bar', color: pCol('gold'), vals: avgByDow }
+      ],
+      refs: overallAvg > 0 ? [{ v: overallAvg, color: pCol('navy'), label: 'Prom.: ' + fm(overallAvg) }] : []
+    });
+  }
+
+  var routeColsTotAvg = activeRoutes.map(function(rk){
+    var sR = 0, cR = 0;
+    dowsOrder.forEach(function(dw){
+      sR += cellSum[rk][dw];
+      cR += cellCnt[rk][dw];
+    });
+    return cR > 0 ? (sR / cR) : 0;
+  });
+  var nonZeroRouteAvgs = routeColsTotAvg.filter(function(v){ return v > 0; });
+  var grandAvg = nonZeroRouteAvgs.length ? (sum(nonZeroRouteAvgs) / nonZeroRouteAvgs.length) : 0;
+
+  var tblHtml = '<div class="tw"><table class="t"><thead><tr>'
+    + '<th>Día</th>'
+    + activeRoutes.map(function(rk){ return '<th>R' + esc(rk) + '</th>'; }).join('')
+    + '<th>Prom. día</th>'
+    + '</tr></thead><tbody>';
+
+  dowsOrder.forEach(function(dw, dIdx){
+    var rCellsAvg = activeRoutes.map(function(rk){
+      var cntD = cellCnt[rk][dw];
+      if(!cntD || cellSum[rk][dw] <= 0) return '<td>—</td>';
+      return '<td>' + fm(cellSum[rk][dw] / cntD) + '</td>';
+    }).join('');
+    var dAvgVal = avgByDow[dIdx];
+    tblHtml += '<tr><td><b>' + DOWN[dw] + '</b></td>'
+      + rCellsAvg
+      + '<td><b>' + (dAvgVal > 0 ? fm(dAvgVal) : '—') + '</b></td></tr>';
+  });
+
+  tblHtml += '<tr class="tot"><td>Prom. general</td>'
+    + routeColsTotAvg.map(function(rv){ return '<td>' + (rv > 0 ? fm(rv) : '—') + '</td>'; }).join('')
+    + '<td>' + (grandAvg > 0 ? fmF(grandAvg) : '—') + '</td></tr></tbody></table></div>';
+
+  if($('resAvgDayTable')) $('resAvgDayTable').innerHTML = tblHtml;
+}
+
+
+var U_SHOW_DAILY_ROUTE_GOALS = false;
+
+function renderMetaDispersionAndVariance(y, m, mi){
+  var k = K(), g = gDay(k);
+  var hab = habilList(y, m);
+  var st = monthStart(y, m), en = Math.min(monthEnd(y, m), U.cutoff);
+  var scopeLbl = MESES[m] + ' ' + y + ' · ' + unitLbl();
+
+  if($('resMetaDispScope')) $('resMetaDispScope').textContent = scopeLbl;
+  if($('resRouteVsCumGoalSub')) $('resRouteVsCumGoalSub').textContent = scopeLbl;
+  if($('resVarVsGoalSub')) $('resVarVsGoalSub').textContent = scopeLbl;
+
+  var activeR = U.selR.slice();
+  var dayRows = [];
+  for(var dN = st; dN <= en; dN++){
+    if(isNonWorkingDay(dN) && !g(dN)) continue;
+    dayRows.push(dN);
+  }
+
+  var avgPrice = 245;
+  if(U.measure === 'imp'){
+    var sImpAll = 0, sCjAll = 0;
+    dayRows.forEach(function(dN){
+      var pair = U.byDay.get(dN);
+      if(pair){ sImpAll += pair[0]; sCjAll += pair[1]; }
+    });
+    if(sCjAll > 0) avgPrice = sImpAll / sCjAll;
+  }
+
+  var toMeas = function(boxesVal){
+    return U.measure === 'imp' ? (boxesVal * avgPrice) : boxesVal;
+  };
+
+  var hasMeta = !!(mi && mi.total > 0 && hab.length > 0);
+  var baseBoxDay = hasMeta ? (mi.total / hab.length) : 0;
+
+  var routeGoalBoxDay = {};
+  activeR.forEach(function(rk){
+    var mR = (mi && mi.byRuta && mi.byRuta[rk] != null) ? mi.byRuta[rk] : 0;
+    routeGoalBoxDay[rk] = (hasMeta && mR > 0) ? (mR / hab.length) : 0;
+  });
+
+  // 1) Tabla opcional: Meta diaria por ruta (sin etiqueta "meta/día") y acumulado
+  var goalsBox = $('resDailyRouteGoalsBox');
+  var btnGoals = $('btnToggleDailyRouteGoals');
+  if(btnGoals){
+    btnGoals.textContent = U_SHOW_DAILY_ROUTE_GOALS
+      ? '🙈 Ocultar metas diarias por ruta'
+      : '🎯 Ver metas diarias por ruta';
+  }
+  if(goalsBox){
+    goalsBox.hidden = !U_SHOW_DAILY_ROUTE_GOALS;
+    if(U_SHOW_DAILY_ROUTE_GOALS){
+      if($('resDailyRouteGoalsSub')) $('resDailyRouteGoalsSub').textContent = MESES[m] + ' ' + y + ' · ' + unitLbl();
+      if(!hasMeta){
+        $('resDailyRouteGoalsTable').innerHTML = '<div class="callout">No hay meta configurada para <b>' + esc(MESES[m] + ' ' + y) + '</b>. Configúrala en <b>⚙️ Metas y días</b>.</div>';
+      }else{
+        var gHdr = '<div class="tw"><table class="t"><thead><tr>'
+          + '<th>Fecha</th><th>Día</th>'
+          + activeR.map(function(rk){ return '<th>R' + esc(rk) + '</th>'; }).join('')
+          + '<th>Meta día total</th><th>Meta acum.</th>'
+          + '</tr></thead><tbody>';
+        var rDaySums = {};
+        activeR.forEach(function(rk){ rDaySums[rk] = 0; });
+        var totDaySum = 0, cumGoalAll = 0, gBody = '';
+
+        dayRows.forEach(function(dN){
+          var nh = isNonWorkingDay(dN);
+          var dowFactor = (!nh && U.dowAdj) ? U.fac[dow(dN)] : (!nh ? 1 : 0);
+          var rowDaySum = 0;
+          var rCells = activeR.map(function(rk){
+            var valR = toMeas(routeGoalBoxDay[rk] * dowFactor);
+            rDaySums[rk] += valR;
+            rowDaySum += valR;
+            return '<td>' + (nh ? '<span class="small">Desc.</span>' : fm(valR)) + '</td>';
+          }).join('');
+          totDaySum += rowDaySum;
+          cumGoalAll += rowDaySum;
+          gBody += '<tr class="' + (nh ? 'nh' : '') + '">'
+            + '<td>' + fD(dN) + '</td><td>' + DOWN[dow(dN)] + '</td>'
+            + rCells
+            + '<td><b>' + fm(rowDaySum) + '</b></td>'
+            + '<td><b>' + fmF(cumGoalAll) + '</b></td></tr>';
+        });
+
+        var gFoot = '<tr class="tot"><td>Total días</td><td></td>'
+          + activeR.map(function(rk){ return '<td>' + fm(rDaySums[rk]) + '</td>'; }).join('')
+          + '<td>' + fmF(totDaySum) + '</td>'
+          + '<td>' + fmF(cumGoalAll) + '</td></tr></tbody></table></div>';
+        $('resDailyRouteGoalsTable').innerHTML = gHdr + gBody + gFoot;
+      }
+    }
+  }
+
+  // 3) Tabla: Venta de las rutas por día vs su meta del día acumulada (con (V/M) y diferencia en cajas)
+  var rCumSale = {};
+  var rCumGoal = {};
+  activeR.forEach(function(rk){
+    rCumSale[rk] = 0;
+    rCumGoal[rk] = 0;
+  });
+
+  var renderDiffBadge = function(diffVal){
+    var sgn = diffVal >= 0 ? '+' : '-';
+    var txt = sgn + fm(Math.abs(diffVal));
+    if(diffVal < 0){
+      return ' <span class="pill bad" style="padding:1px 6px;font-size:10.5px">' + esc(txt) + '</span>';
+    }
+    return ' <span class="pill ok" style="padding:1px 6px;font-size:10.5px">' + esc(txt) + '</span>';
+  };
+
+  var rvHtml = '<div class="tw"><table class="t"><thead><tr>'
+    + '<th>Fecha</th><th>Día</th>'
+    + activeR.map(function(rk){ return '<th>R' + esc(rk) + ' (V/M)</th>'; }).join('')
+    + '<th>Venta acum.</th><th>Meta acum.</th><th>Dif. cajas</th>'
+    + '</tr></thead><tbody>';
+
+  var totCumSale = 0, totCumGoal = 0;
+  dayRows.forEach(function(dN){
+    var nh = isNonWorkingDay(dN);
+    var fDow = (!nh && U.dowAdj) ? U.fac[dow(dN)] : (!nh ? 1 : 0);
+    var daySaleAll = 0;
+    var dayGoalAll = 0;
+
+    var rCells = activeR.map(function(rk){
+      var pair = U.byRuta.get(rk) && U.byRuta.get(rk).get(dN);
+      var sVal = pair ? pair[k] : 0;
+      var gVal = hasMeta ? toMeas(routeGoalBoxDay[rk] * fDow) : 0;
+      rCumSale[rk] += sVal;
+      rCumGoal[rk] += gVal;
+      daySaleAll += sVal;
+      dayGoalAll += gVal;
+
+      var diffBadge = '';
+      if(hasMeta && rCumGoal[rk] > 0){
+        diffBadge = renderDiffBadge(rCumSale[rk] - rCumGoal[rk]);
+      }
+      return '<td><b>' + fm(rCumSale[rk]) + '</b> <span class="small">/ ' + (hasMeta ? fm(rCumGoal[rk]) : '—') + '</span>' + diffBadge + '</td>';
+    }).join('');
+
+    totCumSale += daySaleAll;
+    totCumGoal += dayGoalAll;
+    var totDiffDay = hasMeta ? (totCumSale - totCumGoal) : NaN;
+
+    rvHtml += '<tr class="' + (nh ? 'nh' : '') + '">'
+      + '<td>' + fD(dN) + '</td><td>' + DOWN[dow(dN)] + '</td>'
+      + rCells
+      + '<td><b>' + fmF(totCumSale) + '</b></td>'
+      + '<td>' + (hasMeta ? fmF(totCumGoal) : '—') + '</td>'
+      + '<td>' + (isFinite(totDiffDay) ? renderDiffBadge(totDiffDay) : '—') + '</td></tr>';
+  });
+
+  var finalDiff = hasMeta ? (totCumSale - totCumGoal) : NaN;
+  rvHtml += '<tr class="tot"><td>Cierre</td><td></td>'
+    + activeR.map(function(rk){
+      var diffR = hasMeta ? ((rCumSale[rk] - rCumGoal[rk]) >= 0 ? '+' : '-') + fm(Math.abs(rCumSale[rk] - rCumGoal[rk])) : '—';
+      return '<td>' + fm(rCumSale[rk]) + ' / ' + (hasMeta ? fm(rCumGoal[rk]) : '—') + ' (' + diffR + ')</td>';
+    }).join('')
+    + '<td>' + fmF(totCumSale) + '</td>'
+    + '<td>' + (hasMeta ? fmF(totCumGoal) : '—') + '</td>'
+    + '<td>' + (isFinite(finalDiff) ? (((finalDiff >= 0 ? '+' : '-') + fm(Math.abs(finalDiff)))) : '—') + '</td></tr></tbody></table></div>';
+  if($('resRouteVsCumGoalTable')) $('resRouteVsCumGoalTable').innerHTML = rvHtml;
+
+  // 4) Gráfica: Variación vs esa meta diaria
+  var varCats = [], varTips = [], varVals = [], varColors = [], varDiffLbls = [], varDiffCols = [];
+  dayRows.forEach(function(dN){
+    var nh = isNonWorkingDay(dN);
+    var fDow = (!nh && U.dowAdj) ? U.fac[dow(dN)] : (!nh ? 1 : 0);
+    var sDay = g(dN);
+    var mDay = hasMeta ? toMeas(baseBoxDay * fDow) : 0;
+    var vDiff = hasMeta ? (sDay - mDay) : sDay;
+
+    varCats.push(pad(fromDay(dN).d));
+    varTips.push(DOWN[dow(dN)] + ' ' + fD(dN) + ' · Venta: ' + fm(sDay) + (hasMeta ? (' · Meta día: ' + fm(mDay)) : ''));
+    varVals.push(vDiff);
+    varColors.push(vDiff >= 0 ? pCol('green') : pCol('red'));
+    varDiffLbls.push((vDiff >= 0 ? '+' : '-') + fm(Math.abs(vDiff)));
+    varDiffCols.push(vDiff >= 0 ? pCol('green') : pCol('red'));
+  });
+
+  if($('resVarVsGoalLeg')){
+    $('resVarVsGoalLeg').innerHTML = legendHtml([
+      ['Arriba de meta diaria (+)', pCol('green')],
+      ['Debajo de meta diaria (-)', pCol('red')]
+    ]);
+  }
+  if($('resVarVsGoalChart')){
+    $('resVarVsGoalChart').innerHTML = renderSvgChart({
+      W: 860, H: 250,
+      cats: varCats,
+      tipTitles: varTips,
+      labels: varVals,
+      labelColors: varDiffCols,
+      labelAnchorVals: varVals,
+      series: [
+        { name: 'Variación vs meta día', type: 'bar', colors: varColors, color: pCol('green'), vals: varVals }
+      ],
+      refs: hasMeta ? [{ v: 0, color: pCol('navy'), label: 'Meta del día (0)' }] : []
+    });
+  }
+}
+
 /* ==================== PÁGINA 1: RESUMEN EJECUTIVO ==================== */
 function renderResumen(){
   var y = U.month.y, m = U.month.m;
@@ -1923,7 +2265,6 @@ function renderResumen(){
     ]
   });
 
-  // Semanas operativas del mes
   var wStarts = [];
   for(var ws = weekStart(st); ws <= monthEnd(y, m); ws += 7) wStarts.push(ws);
   var wCats = [], wReal = [], wTotal = [], wMeta = [];
@@ -1951,7 +2292,6 @@ function renderResumen(){
     ]
   });
 
-  // Tabla rápida de rutas
   var rRows = U.selR.map(function(rk){
     var mp = U.byRuta.get(rk);
     var vCur = 0, cCur = 0, vPrev = 0;
@@ -1976,6 +2316,8 @@ function renderResumen(){
   });
   htmlT += '</tbody></table></div>';
   $('resRouteTable').innerHTML = htmlT;
+  renderAvgByDaySection(st, en, MESES[m] + ' ' + y);
+  renderMetaDispersionAndVariance(y, m, mi);
 
   if(U.resMode === 'sem'){
     var wsCur = weekStart(U.cutoff);
@@ -2071,7 +2413,6 @@ function renderResumen(){
       ]
     });
 
-    // Gráfico: Venta semanal por ruta (semana en curso)
     $('resWeekChart').innerHTML = renderSvgChart({
       W: 640, H: 245,
       cats: rWeekRows.map(function(x){ return 'Ruta ' + x.rk; }),
@@ -2084,7 +2425,6 @@ function renderResumen(){
       ]
     });
 
-    // Tabla en tarjeta derecha: Venta semanal por ruta, Dif. vs meta (rojo/verde) y Venta semanal x día x ruta
     var dayColsTot = wDays.map(function(){ return 0; });
     var wTotMetaMeas = 0, hasAnyWeekMeta = false;
     rWeekRows.forEach(function(it){
@@ -2131,6 +2471,8 @@ function renderResumen(){
       + '</tr></tbody></table></div>';
 
     $('resRouteTable').innerHTML = weekGridHtml;
+    renderAvgByDaySection(wsCur, weCur, 'Sem. ' + fDs(wsCur) + '–' + fDs(weCur));
+    renderMetaDispersionAndVariance(y, m, mi);
   }
 }
 
@@ -2259,7 +2601,6 @@ function renderPeriodo(){
       series: lineSeries,
       refs: refsPer
     });
-    // Marcar puntos debajo de meta en rojo para resaltar visualmente
     var Wl = 900, Hl = 270;
     var mgl = { l: 56, r: 14, t: 24, b: len > 40 ? 46 : 26 };
     var iwl = Math.max(40, Wl - mgl.l - mgl.r);
@@ -2300,8 +2641,6 @@ function renderPeriodo(){
     });
   }
 
-  // Cálculo de meta proporcional al período y por ruta
-  var rangeDays = Math.max(1, len);
   var avgPricePerBox = 245;
   if(U.measure === 'imp'){
     var pImp = 0, pCj = 0;
@@ -2340,7 +2679,6 @@ function renderPeriodo(){
     return hasM ? totalM : null;
   };
 
-  // Desglose por ruta en el período: Venta, Meta, % Cumpl., Prom. diario y Diferencia vs meta
   var rList = U.selR.map(function(rk){
     var mp = U.byRuta.get(rk);
     var vx = 0, cx = 0;
@@ -2400,7 +2738,6 @@ function renderPeriodo(){
     + '<td>' + totDiffCell + '</td></tr></tbody></table></div>';
   $('perRouteTbl').innerHTML = rHtml;
 
-  // Gráfica de venta semanal por ruta (Vie–Jue) usando los datos de la tabla modificada
   var weekStarts = [];
   for(var w = weekStart(a); w <= b; w += 7) weekStarts.push(w);
   var chartRoutes = rList.map(function(x){ return x.rk; });
@@ -2454,7 +2791,6 @@ function renderPeriodo(){
     series: wSeries
   });
 
-  // Ajustar margen inferior de svgBaseChart para dar espacio al rótulo de venta debajo de cada etiqueta de ruta
   svgBaseChart = svgBaseChart.replace('viewBox="0 0 640 272"', 'viewBox="0 0 640 284"');
 
   var Wc = 640, Hc = 272;
@@ -2521,7 +2857,6 @@ function renderPeriodo(){
 
   $('perWeekRouteChart').innerHTML = svgBaseChart;
 
-  // Matriz día x ruta
   var activeR = rList.map(function(x){ return x.rk; });
   var gHtml = '<div class="tw"><table class="t"><thead><tr><th>Fecha</th><th>Día</th><th>Venta</th><th>Acum.</th>' + activeR.map(function(rk){ return '<th>R' + esc(rk) + '</th>'; }).join('') + '</tr></thead><tbody>';
   var ac = 0, colTot = activeR.map(function(){ return 0; });
@@ -2598,8 +2933,7 @@ function renderSemanas(){
     ]
   });
 
-  // Matriz semanal Vie -> Jue
-  var ordDays = [5,6,1,2,3,4,0]; // Vie, Sáb, Lun, Mar, Mié, Jue, Dom
+  var ordDays = [5,6,1,2,3,4,0];
   var smHtml = '<div class="tw free"><table class="t"><thead><tr><th>Semana</th><th>Háb.</th>'
     + ordDays.map(function(dwIdx){ return '<th>' + DOWN[dwIdx] + '</th>'; }).join('')
     + '<th>Total</th><th>Prom./día</th></tr></thead><tbody>';
@@ -2618,7 +2952,6 @@ function renderSemanas(){
   smHtml += '</tbody></table></div>';
   $('semMatrixTbl').innerHTML = smHtml;
 
-  // Tabla mensual
   var mdHtml = '<div class="tw"><table class="t"><thead><tr><th>Mes</th><th>Háb.</th><th>Venta</th><th>Prom./día</th><th>vs mes ant.</th><th>vs año ant.</th></tr></thead><tbody>';
   mList.forEach(function(ym, i){
     var yy = ym[0], mm = ym[1];
@@ -2660,7 +2993,6 @@ function renderProyeccion(){
     kpiCard('vs ' + MESES[m0] + ' ' + (y-2), pctS(dl(p0.proj, y2S.tot), 0), y2S.ok ? 'Real: ' + fm(y2S.tot) : 'Sin dato')
   ].join('');
 
-  // Sensibilidad por método
   var sHtml = '<div class="tw free"><table class="t"><thead><tr><th>Método</th><th>Sin DOW</th><th>Con DOW</th></tr></thead><tbody>';
   [['mtd','Prom. mes'],['rec','Últ. 7d'],['mixto','Mixto']].forEach(function(pair){
     var vNo = projectMonth(g, y, m0, { method:pair[0], dowAdj:false, uplift:upFrac }).proj;
@@ -2670,7 +3002,6 @@ function renderProyeccion(){
   sHtml += '</tbody></table></div>';
   $('proySensTbl').innerHTML = sHtml;
 
-  // Proyección anual estacional
   var baseDaily = p0.proj / Math.max(1, p0.hab);
   var mForecast = [], y1Arr = [], y2Arr = [];
   for(var mm = 0; mm < 12; mm++){
@@ -2703,7 +3034,6 @@ function renderProyeccion(){
     ]
   });
 
-  // Comparativo por día hábil (mes actual vs mes anterior y año anterior)
   var pm = prevM(y, m0);
   var comps = [
     { y:y, m:m0, lbl:MESES[m0]+' '+y, col:pCol('gold'), w:2.8 },
@@ -3106,7 +3436,6 @@ function serialOrDateToDay(v){
 }
 
 function processUploadedGrid(rows, fname){
-  // 1) Formato diario FORMATOVENTAS
   var isD = rows.slice(0, 8).some(function(r){
     return (r||[]).some(function(cell){
       var s = String(cell||'');
@@ -3163,7 +3492,6 @@ function processUploadedGrid(rows, fname){
     return { kind:'diario', fname:fname, day:repDay, byR:byR, skuByR:skuByR, total:sum(Object.values(byR)) };
   }
 
-  // 2) Tabla tabular (ventas o metas)
   var head = (rows[0]||[]).map(nk);
   var objs = [];
   for(var i=1;i<rows.length;i++){
@@ -3524,6 +3852,15 @@ $('rngUp').oninput = function(){
   renderProyeccion();
   renderRutas();
 };
+
+
+document.addEventListener('click', function(e){
+  var b = e.target && e.target.closest ? e.target.closest('#btnToggleDailyRouteGoals') : null;
+  if(!b) return;
+  U_SHOW_DAILY_ROUTE_GOALS = !U_SHOW_DAILY_ROUTE_GOALS;
+  renderResumen();
+  attachExtractionTools();
+});
 
 bootSharedSource();
 </script>
