@@ -2344,14 +2344,21 @@ function renderResumen(){
     var prR = projectMonth(gR(rk, k), y, m);
     var prRCj = projectMonth(gR(rk, 1), y, m);
     var expMetaCj = mR > 0 ? (mR * (el / Math.max(1, hab.length))) : null;
+    var expMetaMeas = expMetaCj != null ? toResMeas(expMetaCj) : null;
     var diffCj = expMetaCj != null ? (cCur - expMetaCj) : null;
-    return { rk:rk, v:vCur, c:cCur, pv:vPrev, mR:mR, cR:cR, diffCj:diffCj, projMeas:prR.proj, projCj:prRCj.proj };
+    return { rk:rk, v:vCur, c:cCur, pv:vPrev, mR:mR, cR:cR, expMetaCj:expMetaCj, expMetaMeas:expMetaMeas, diffCj:diffCj, projMeas:prR.proj, projCj:prRCj.proj };
   }).filter(function(x){ return Math.abs(x.v) > 0.1 || Math.abs(x.pv) > 0.1 || x.mR > 0; })
     .sort(function(a,b){ return b.v - a.v; });
 
   var totR = sum(rRows.map(function(x){ return x.v; }));
+  var totMetaAcumMeas = 0, totMetaAcumCj = 0, hasTotMetaAcum = false;
   var totDiffCj = 0, hasTotDiffCj = false, totProjMeas = 0, totProjCj = 0;
   rRows.forEach(function(x){
+    if(x.expMetaMeas != null){
+      hasTotMetaAcum = true;
+      totMetaAcumMeas += x.expMetaMeas;
+      totMetaAcumCj += x.expMetaCj;
+    }
     if(x.diffCj != null){ hasTotDiffCj = true; totDiffCj += x.diffCj; }
     totProjMeas += x.projMeas;
     totProjCj += x.projCj;
@@ -2367,15 +2374,18 @@ function renderResumen(){
     return '<span style="display:inline-block;padding:2px 7px;border-radius:8px;background:#e8f7ee;color:#15803d;font-weight:800;border:1px solid #86efac">' + esc(txt) + '</span>';
   };
 
-  var htmlT = '<div class="tw free"><table class="t"><thead><tr><th>Ruta</th><th>Venta</th><th>Part.</th><th>vs mes ant.</th><th>Dif. cajas</th><th>Proy. ruta</th><th>Avance meta</th></tr></thead><tbody>';
+  var htmlT = '<div class="tw free"><table class="t"><thead><tr><th>Ruta</th><th>Venta</th><th>Meta acum.</th><th>vs mes ant.</th><th>Dif. cajas</th><th>Proy. ruta</th><th>Avance meta</th></tr></thead><tbody>';
   rRows.forEach(function(x){
     var barHtml = x.mR > 0
       ? '<div class="bar" style="margin:2px 0;height:7px"><i style="width:' + clamp(x.cR*100,0,100).toFixed(0) + '%;background:' + semCol(x.cR/(el/Math.max(1,hab.length))) + '"></i></div><span class="small">' + pct(x.cR,0) + ' de ' + num(x.mR) + '</span>'
       : '<span class="small">Sin meta</span>';
+    var metaAcumCell = x.expMetaMeas != null
+      ? ('<b>' + fm(x.expMetaMeas) + '</b>' + (U.measure === 'imp' ? '<br><span class="small">' + num(x.expMetaCj) + ' cjs</span>' : ''))
+      : '—';
     var proyCell = '<b>' + fm(x.projMeas) + '</b>' + (U.measure === 'imp' ? '<br><span class="small">' + num(x.projCj) + ' cjs</span>' : '');
     htmlT += '<tr><td><b>Ruta ' + esc(x.rk) + '</b></td>'
       + '<td><b>' + fm(x.v) + '</b></td>'
-      + '<td>' + pct(totR ? x.v/totR : NaN, 0) + '</td>'
+      + '<td>' + metaAcumCell + '</td>'
       + '<td>' + pctS(dl(x.v, x.pv), 0) + '</td>'
       + '<td>' + fmtCjDiff(x.diffCj) + '</td>'
       + '<td>' + proyCell + '</td>'
@@ -2383,7 +2393,7 @@ function renderResumen(){
   });
   htmlT += '<tr class="tot"><td>Total</td>'
     + '<td>' + fmF(totR) + '</td>'
-    + '<td>100%</td>'
+    + '<td>' + (hasTotMetaAcum ? (fmF(totMetaAcumMeas) + (U.measure === 'imp' ? ' <span class="small">(' + num(totMetaAcumCj) + ' cjs)</span>' : '')) : '—') + '</td>'
     + '<td>—</td>'
     + '<td>' + (hasTotDiffCj ? fmtCjDiff(totDiffCj) : '—') + '</td>'
     + '<td>' + fmF(totProjMeas) + (U.measure === 'imp' ? ' <span class="small">(' + num(totProjCj) + ' cjs)</span>' : '') + '</td>'
@@ -2502,16 +2512,22 @@ function renderResumen(){
 
     var remDaysMonth = Math.max(0, hab.length - el);
     var weekGridHtml = '<div class="tw"><table class="t"><thead><tr>'
-      + '<th>Ruta</th><th>Venta sem.</th><th>Dif. vs meta</th><th>vs sem. ant.</th>'
+      + '<th>Ruta</th><th>Venta sem.</th><th>Meta acum.</th><th>Dif. vs meta</th><th>vs sem. ant.</th>'
       + '<th>Obj. 100%</th><th>Obj. 90%</th>'
       + wDays.map(function(dItem){ return '<th>' + DOWN[dow(dItem)] + ' ' + pad(fromDay(dItem).d) + '</th>'; }).join('')
       + '</tr></thead><tbody>';
 
     var totObj100 = 0, totObj90 = 0, hasAnyObj = false;
+    var totMetaAcumWeek = 0, hasAnyMetaAcumWeek = false;
 
     rWeekRows.forEach(function(item){
       var varW = dl(item.sW, item.sPrevW);
-      var diffMetaW = item.mRWeekMeas > 0 ? (item.sW - item.mRWeekMeas) : null;
+      var metaAcumW = item.mRWeekMeas > 0 ? item.mRWeekMeas : null;
+      if(metaAcumW != null){
+        hasAnyMetaAcumWeek = true;
+        totMetaAcumWeek += metaAcumW;
+      }
+      var diffMetaW = metaAcumW != null ? (item.sW - metaAcumW) : null;
       var mRMonth = (mi && mi.byRuta[item.rk]) ? mi.byRuta[item.rk] : 0;
       var keyR = String(item.rk).replace(/^RUTA\s*/i, '').trim();
       if(/^\d+$/.test(keyR)) keyR = String(parseInt(keyR, 10));
@@ -2548,6 +2564,7 @@ function renderResumen(){
       }).join('');
       weekGridHtml += '<tr><td><b>Ruta ' + esc(item.rk) + '</b></td>'
         + '<td><b>' + fm(item.sW) + '</b></td>'
+        + '<td>' + (metaAcumW != null ? ('<b>' + fm(metaAcumW) + '</b>') : '—') + '</td>'
         + '<td>' + fmtDiffBadge(diffMetaW) + '</td>'
         + '<td>' + pctS(varW, 0) + '</td>'
         + '<td><b>' + (obj100 != null ? fm(obj100) : '—') + '</b></td>'
@@ -2558,6 +2575,7 @@ function renderResumen(){
     var totDiffMetaW = hasAnyWeekMeta ? (wTotVal - wTotMetaMeas) : null;
     weekGridHtml += '<tr class="tot"><td>Total semana</td>'
       + '<td>' + fmF(wTotVal) + '</td>'
+      + '<td>' + (hasAnyMetaAcumWeek ? fmF(totMetaAcumWeek) : '—') + '</td>'
       + '<td>' + fmtDiffBadge(totDiffMetaW) + '</td>'
       + '<td>' + pctS(dl(wTotVal, wPrevVal), 0) + '</td>'
       + '<td>' + (hasAnyObj ? fm(totObj100) : '—') + '</td>'
