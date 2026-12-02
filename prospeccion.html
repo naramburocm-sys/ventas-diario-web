@@ -26,33 +26,21 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .logo svg{width:26px;height:26px}
 header h1{font-size:17.5px;margin:0;font-weight:800;line-height:1.15}
 header p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
-.sync{margin-left:auto;font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--ink);border:1px solid var(--line);white-space:nowrap}
+.sync{margin-left:auto;font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--ink);border:1px solid var(--line);white-space:nowrap;cursor:pointer}
 .sync.ok{background:#e8f7ee;color:var(--ok);border-color:#bce6cc}
 .sync.bad{background:#fff1f1;color:var(--bad);border-color:#f2b8b8}
 
 .hi{font-size:22px;font-weight:800;margin:0 0 2px}
 .sub{color:var(--mute);margin:0 0 14px;font-size:13px}
 .card{background:var(--card);border-radius:20px;padding:15px;box-shadow:var(--sh);border:1px solid var(--line);margin-bottom:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.kpi-card{background:#fff;border-radius:18px;padding:13px 14px;box-shadow:0 4px 12px rgba(20,33,61,.07);border:1px solid var(--line)}
 .lbl{font-size:11.5px;color:var(--mute);font-weight:700}
-.big{font-size:22px;font-weight:800;margin-top:2px;letter-spacing:-.3px}
 .small{font-size:11.5px;color:var(--mute);margin-top:3px}
-.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--ink)}
-.pill.ok{background:#e8f7ee;color:var(--ok)}
-.pill.bad{background:#fff1f1;color:var(--bad)}
-.pill.blue{background:#eff6ff;color:var(--blue)}
 .ok{color:var(--ok)}.bad{color:var(--bad)}
 
 .btn{font:inherit;font-weight:800;border:0;border-radius:13px;padding:10px 14px;background:var(--or);color:#14213d;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s,opacity .15s}
 .btn:active{transform:scale(.98)}
 .btn.g{background:var(--soft);color:var(--ink)}
-.btn.ink{background:var(--ink);color:#fff}
-.btn.ok{background:var(--ok);color:#fff}
 .btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
-.btn.full{width:100%}
-
-/* Formulario */
 
 .photo-box{background:#f8f9fc;border:1.5px dashed var(--line);border-radius:15px;padding:10px 12px;margin-bottom:10px}
 .photo-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
@@ -60,7 +48,7 @@ header p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
 .photo-acts{display:flex;gap:6px;align-items:center}
 .photo-prev-wrap{margin-top:8px;position:relative;display:none}
 .photo-prev-wrap.show{display:block}
-.photo-prev{width:100%;max-height:190px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);display:block;background:#eef2f7}
+.photo-prev{width:100%;max-height:190px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);display:block;background:#eef2f7;cursor:zoom-in}
 .photo-rm{position:absolute;top:7px;right:7px;background:rgba(20,33,61,.82);color:#fff;border:0;border-radius:99px;padding:4px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
 
 .geo-box{background:#fffdf4;border:1.5px solid var(--or);border-radius:15px;padding:10px 12px;margin-bottom:12px}
@@ -82,62 +70,6 @@ header p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
 .dchk{font:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:10px;border:1.5px solid var(--line);background:#f8f9fc;color:var(--mute);cursor:pointer}
 .dchk.on{background:var(--soft);border-color:var(--or);color:var(--ink)}
 
-/* Filtros y búsqueda */
-.filter-bar{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px;margin-bottom:10px;box-shadow:0 3px 10px rgba(20,33,61,.04)}
-.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
-.filter-row select{font:inherit;font-size:12.5px;font-weight:800;padding:8px 9px;border-radius:11px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);width:100%}
-.search-box{position:relative}
-.search-box input{width:100%;font:inherit;font-size:13.5px;padding:9px 34px 9px 13px;border-radius:99px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
-.search-box input:focus{outline:2px solid var(--or);border-color:var(--or)}
-.search-clr{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:var(--soft);color:var(--ink);width:24px;height:24px;border-radius:50%;font-weight:800;cursor:pointer;display:none}
-
-.st-filter{display:flex;gap:5px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
-.st-filter::-webkit-scrollbar{display:none}
-.stf{flex:1;font:inherit;font-size:11px;font-weight:800;padding:7px 6px;border-radius:10px;border:1.5px solid var(--line);background:#f8f9fc;color:var(--mute);cursor:pointer;text-align:center;white-space:nowrap}
-.stf.on{background:var(--soft);color:var(--ink);border-color:var(--or)}
-.stf[data-st="prosp"].on{background:#fff8db;border-color:#f7b500;color:#7a5600}
-.stf[data-st="nuevo"].on{background:#e8f7ee;border-color:#1a9a4f;color:#116b36}
-.stf[data-st="desc"].on{background:#fff1f1;border-color:#d62828;color:#9e1c1c}
-
-/* Mapa */
-#mapWrap{border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:var(--sh);margin-bottom:12px;background:#fff}
-#map{height:220px;width:100%;z-index:1}
-.map-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:#fff;border-top:1px solid var(--line);font-size:11px;font-weight:700;color:var(--mute)}
-.pin-wrap{display:inline-flex;flex-direction:column;align-items:center;transform:translate(-50%,-7px)}
-.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px #14213d,0 2px 5px rgba(0,0,0,.35)}
-.pin-lbl{margin-top:2px;padding:1px 6px;border-radius:6px;background:rgba(255,255,255,.95);color:#14213d;border:1px solid rgba(20,33,61,.25);font-size:10px;font-weight:800;white-space:nowrap;max-width:125px;overflow:hidden;text-overflow:ellipsis}
-
-/* Tarjetas de prospectos / clientes */
-.p-list{display:flex;flex-direction:column;gap:8px}
-.p-card{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:11px 13px;box-shadow:0 3px 10px rgba(20,33,61,.05)}
-.p-card.st-nuevo{border-color:#8ed8ad;background:#f8fdf9}
-.p-card.st-desc{border-color:#f2b8b8;background:#fffafa;opacity:.85}
-.p-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
-.p-name{font-size:14.5px;font-weight:800;color:var(--ink);line-height:1.25}
-.p-addr{font-size:12px;color:var(--mute);margin-top:3px;line-height:1.35}
-.p-meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--ink);margin-top:5px;font-weight:600}
-.p-meta a{color:var(--ink);text-decoration:none;border-bottom:1px dashed var(--or)}
-.p-bot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-.p-acts{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.ic-btn{height:30px;padding:0 9px;border-radius:9px;border:1.5px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:11px;font-weight:800;text-decoration:none}
-.ic-btn svg{width:14px;height:14px}
-.ic-btn.conv{background:#e8f7ee;border-color:#8ed8ad;color:#116b36}
-.ic-btn.edit{background:var(--soft);border-color:var(--or)}
-.ic-btn.del{background:#fff8f8;border-color:#f2b8b8;color:var(--bad);padding:0 8px}
-.ic-btn.gps{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
-.ic-btn.gps.disabled{opacity:.4;pointer-events:none}
-
-/* Análisis y barras */
-.bar-row{margin-bottom:10px}
-.bar-row:last-child{margin-bottom:0}
-.bar-hdr{display:flex;justify-content:space-between;font-size:12.5px;font-weight:800;margin-bottom:4px}
-.bar-track{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}
-.bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--or2),var(--or));transition:width .35s}
-.bar-fill.ok{background:linear-gradient(90deg,#34d399,var(--ok))}
-.bar-fill.blue{background:linear-gradient(90deg,#60a5fa,var(--blue))}
-
-
-.photo-prev{cursor:zoom-in}
 .photo-modal{position:fixed;inset:0;background:rgba(20,33,61,.88);z-index:200;display:none;align-items:center;justify-content:center;padding:18px}
 .photo-modal.show{display:flex}
 .photo-modal-box{position:relative;max-width:96vw;max-height:90vh;background:#fff;border-radius:18px;padding:10px;box-shadow:0 18px 45px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:8px}
@@ -149,10 +81,6 @@ header p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-90px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;font-weight:800;box-shadow:0 10px 25px rgba(20,33,61,.28);z-index:120;transition:transform .25s ease;white-space:nowrap}
 .toast.show{transform:translateX(-50%) translateY(0)}
 
-nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);box-shadow:0 -6px 20px rgba(20,33,61,.12);display:flex;justify-content:center;gap:8px}
-nav button{flex:1;max-width:140px;font:inherit;font-size:12px;font-weight:800;background:none;border:0;color:var(--mute);padding:7px 4px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
-nav button svg{width:21px;height:21px}
-nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
 [hidden]{display:none!important}
 
 .top-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--soft);padding:4px;border-radius:15px;border:1px solid var(--line);margin-bottom:14px}
@@ -168,6 +96,9 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
 .pc-list{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fafbfe}
 .pc-item{padding:10px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .pc-item:first-child{border-top:0}
+.pc-thumb-wrap{position:relative;flex:none;width:54px;height:54px;border-radius:11px;overflow:hidden;border:1.5px solid var(--line);background:#eef2f7;cursor:pointer;padding:0}
+.pc-thumb{width:100%;height:100%;object-fit:cover;display:block}
+.pc-thumb-zoom{position:absolute;right:2px;bottom:2px;background:rgba(20,33,61,.8);color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:5px;line-height:1.2}
 .pc-title{font-size:13.5px;font-weight:800;color:var(--ink)}
 .pc-meta{font-size:11.5px;color:var(--mute);margin-top:2px;line-height:1.35}
 .pc-badge{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
@@ -180,7 +111,6 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
 .pc-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .pc-edit-box input,.pc-edit-box select{width:100%;font:inherit;font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .pc-edit-btns{display:flex;gap:6px;margin-top:8px}
-
 </style>
 </head>
 <body>
@@ -203,7 +133,7 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
       <h1>Prospección y Altas</h1>
       <p id="hdrSub">Captura en campo · Sincronizado con Terminal</p>
     </div>
-    <span class="sync" id="syncBadge">Local</span>
+    <button type="button" class="sync" id="syncBadge" title="Toca para reintentar sincronización">Local</button>
   </header>
 
   <div class="top-tabs" role="tablist" aria-label="Secciones del módulo">
@@ -228,11 +158,11 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
         <div class="f-grid">
           <div class="f-grp" style="margin:0">
             <label>Latitud (Auto)</label>
-            <input type="text" id="fLat" placeholder="23.249400" inputmode="decimal">
+            <input type="text" id="fLat" inputmode="decimal">
           </div>
           <div class="f-grp" style="margin:0">
             <label>Longitud (Auto)</label>
-            <input type="text" id="fLon" placeholder="-106.411100" inputmode="decimal">
+            <input type="text" id="fLon" inputmode="decimal">
           </div>
         </div>
       </div>
@@ -240,8 +170,8 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
       <div class="f-grp">
         <label>Estatus del registro</label>
         <div class="seg-row" id="segStatus">
-          <button type="button" class="seg-btn on prosp" data-val="prospecto">🎯 Prospecto</button>
-          <button type="button" class="seg-btn nuevo" data-val="cliente_nuevo">✅ Cliente Nuevo</button>
+          <button type="button" class="seg-btn prosp" data-val="prospecto">🎯 Prospecto</button>
+          <button type="button" class="seg-btn on nuevo" data-val="cliente_nuevo">✅ Cliente Nuevo</button>
         </div>
       </div>
 
@@ -252,45 +182,45 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
         </div>
         <div class="f-grp">
           <label>Localidad / Municipio *</label>
-          <input type="text" id="fLocalidad" value="Mazatlán" placeholder="Ej. Mazatlán / Rosario">
+          <input type="text" id="fLocalidad" value="Mazatlán">
         </div>
       </div>
 
       <div class="f-grp">
         <label>Negocio a prospectar / Nombre comercial *</label>
-        <input type="text" id="fNegocio" placeholder="Ej. Abarrotes El Sol, Taquería..." required>
+        <input type="text" id="fNegocio" required>
       </div>
 
       <div class="f-grid">
         <div class="f-grp">
           <label>Calle (Auto GPS) *</label>
-          <input type="text" id="fCalle" placeholder="Ej. Av. Rafael Buelna">
+          <input type="text" id="fCalle">
         </div>
         <div class="f-grp">
           <label>Número exacto (Auto)</label>
-          <input type="text" id="fNumero" placeholder="Ej. 402 o S/N">
+          <input type="text" id="fNumero">
         </div>
       </div>
 
       <div class="f-grid">
         <div class="f-grp">
           <label>Colonia (Auto GPS)</label>
-          <input type="text" id="fColonia" placeholder="Ej. Colonia Esperanza">
+          <input type="text" id="fColonia">
         </div>
         <div class="f-grp">
           <label>Código Postal (Auto)</label>
-          <input type="text" id="fCp" placeholder="Ej. 82180" inputmode="numeric">
+          <input type="text" id="fCp" inputmode="numeric">
         </div>
       </div>
 
       <div class="f-grid">
         <div class="f-grp">
           <label>Nombre de contacto</label>
-          <input type="text" id="fContacto" placeholder="Dueño o encargado">
+          <input type="text" id="fContacto">
         </div>
         <div class="f-grp">
           <label>Teléfono / WhatsApp</label>
-          <input type="tel" id="fTelefono" placeholder="Ej. 6691558151" inputmode="tel">
+          <input type="tel" id="fTelefono" inputmode="tel">
         </div>
       </div>
 
@@ -325,7 +255,7 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
 
       <div class="f-grp">
         <label>Notas de prospección (opcional)</label>
-        <input type="text" id="fNotas" placeholder="Ej. Pide enfriador, maneja competencia, horario...">
+        <input type="text" id="fNotas">
       </div>
 
       <div style="display:flex;gap:8px;margin-top:12px">
@@ -345,37 +275,36 @@ nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
     <p class="sub">Consulta, edita, elimina o pasa prospectos a clientes nuevos</p>
     <div class="card">
       <div class="pc-box" id="pcViewerBox">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-        <div class="lbl" style="margin:0;color:var(--ink)">Consulta de registros capturados</div>
-        <button type="button" class="mini-lnk" id="btnRefreshPC">↻ Actualizar</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div class="lbl" style="margin:0;color:var(--ink)">Consulta de registros capturados</div>
+          <button type="button" class="mini-lnk" id="btnRefreshPC">↻ Actualizar</button>
+        </div>
+        <div class="pc-tabs" role="group" aria-label="Tipo de registro capturado">
+          <button type="button" id="pcTabNuevos" aria-pressed="true">Clientes nuevos (<span id="pcCntNuevos">0</span>)</button>
+          <button type="button" id="pcTabProsp" aria-pressed="false">Prospectos (<span id="pcCntProsp">0</span>)</button>
+        </div>
+        <div class="pc-filters">
+          <select id="pcRutaFilter" aria-label="Filtrar por ruta">
+            <option value="ALL">Todas las rutas</option>
+            <option value="1">Ruta 1</option>
+            <option value="4">Ruta 4</option>
+            <option value="5">Ruta 5</option>
+            <option value="6">Ruta 6</option>
+            <option value="7">Ruta 7</option>
+            <option value="10">Ruta 10</option>
+            <option value="11">Ruta 11</option>
+            <option value="13">Ruta 13</option>
+            <option value="14">Ruta 14</option>
+            <option value="15">Ruta 15</option>
+          </select>
+          <input type="search" id="pcSearchInp" aria-label="Buscar registro" style="padding:8px 10px;font-size:13px">
+        </div>
+        <div id="pcSummaryLine" class="small" style="margin:0 0 6px"></div>
+        <div id="pcListView" class="pc-list"><div class="small" style="padding:12px">Cargando registros...</div></div>
       </div>
-      <div class="pc-tabs" role="group" aria-label="Tipo de registro capturado">
-        <button type="button" id="pcTabNuevos" aria-pressed="true">Clientes nuevos (<span id="pcCntNuevos">0</span>)</button>
-        <button type="button" id="pcTabProsp" aria-pressed="false">Prospectos (<span id="pcCntProsp">0</span>)</button>
-      </div>
-      <div class="pc-filters">
-        <select id="pcRutaFilter" aria-label="Filtrar por ruta">
-          <option value="ALL">Todas las rutas</option>
-          <option value="1">Ruta 1</option>
-          <option value="4">Ruta 4</option>
-          <option value="5">Ruta 5</option>
-          <option value="6">Ruta 6</option>
-          <option value="7">Ruta 7</option>
-          <option value="10">Ruta 10</option>
-          <option value="11">Ruta 11</option>
-          <option value="13">Ruta 13</option>
-          <option value="14">Ruta 14</option>
-          <option value="15">Ruta 15</option>
-        </select>
-        <input type="search" id="pcSearchInp" placeholder="Buscar nombre, colonia..." aria-label="Buscar registro" style="padding:8px 10px;font-size:13px">
-      </div>
-      <div id="pcSummaryLine" class="small" style="margin:0 0 6px"></div>
-      <div id="pcListView" class="pc-list"><div class="small" style="padding:12px">Cargando registros...</div></div>
     </div>
   </main>
-
 </div>
-
 
 <script>
 var FIREBASE_CONFIG = {
@@ -391,17 +320,157 @@ var FIREBASE_CONFIG = {
 var APP_KEY = 'ventas-app-v2';
 var PROSP_KEY = 'prospeccion-clientes-v1';
 var TERM_KEY = 'terminal-estado-v1';
+var SYNC_QUEUE_KEY = 'offline-sync-queue-v1';
+var SHEET_NUEVOS_KEY = 'hoja-clientes-nuevos-v1';
+var SHEET_PROSP_KEY = 'hoja-prospectos-v1';
 var RUTAS_PERMITIDAS = ['1','4','5','6','7','10','11','13','14','15'];
 
 var FB = null;
 var records = [];
 var appClients = [];
 var appLogo = '';
+var clientesNuevosSheet = [];
+var prospectosSheet = [];
 var editingId = null;
-var formStatus = 'prospecto';
+var formStatus = 'cliente_nuevo';
 var currentFachadaFoto = '';
 var MAX_FACHADA_BYTES = 750000;
+var flushingQueue = false;
 
+var $ = function(id){ return document.getElementById(id); };
+var pad = function(n){ return ('0' + n).slice(-2); };
+var kd = function(t){ return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function normStr(v){ return v == null ? '' : String(v).trim(); }
+function normNum(v){ if(v == null || v === '') return null; var n = Number(String(v).replace(',', '.').trim()); return isFinite(n) ? n : null; }
+function isAllowedRoute(r){ return RUTAS_PERMITIDAS.indexOf(String(r)) >= 0; }
+function clientKey(c){ return [normStr(c.ruta), normStr(c.nombre || c.negocio).toUpperCase(), normStr(c.calle).toUpperCase(), normStr(c.num || c.numero).toUpperCase(), normStr(c.colonia).toUpperCase()].join('|'); }
+
+function todayDayCode(){
+  var mapD = {1:'Lu', 2:'Ma', 3:'Mi', 4:'Ju', 5:'Vi', 6:'Sa'};
+  return mapD[new Date().getDay()] || 'Lu';
+}
+
+function showToast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function(){ t.classList.remove('show'); }, 2300);
+}
+
+function setSyncStatus(txt, cls){
+  var b = $('syncBadge');
+  if(!b) return;
+  b.textContent = txt;
+  b.className = 'sync' + (cls ? ' ' + cls : '');
+}
+
+/* ==================== COLA OFFLINE Y SINCRONIZACIÓN AUTOMÁTICA ==================== */
+function getSyncQueue(){
+  try{
+    var q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
+    return Array.isArray(q) ? q : [];
+  }catch(e){ return []; }
+}
+
+function saveSyncQueue(q){
+  try{ localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q)); }catch(e){}
+  updateSyncBadge();
+}
+
+function enqueueSyncTask(task){
+  var q = getSyncQueue();
+  task.opId = task.opId || ('OP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+  task.createdAt = Date.now();
+  if(task.dedupeKey){
+    q = q.filter(function(item){ return item.dedupeKey !== task.dedupeKey; });
+  }
+  q.push(task);
+  saveSyncQueue(q);
+  if(navigator.onLine && FB){
+    flushSyncQueue(true);
+  }
+}
+
+function updateSyncBadge(){
+  var pending = getSyncQueue().length;
+  var online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+  if(pending > 0){
+    setSyncStatus((online ? 'Pendiente ' : 'Offline · ') + pending, 'bad');
+  }else if(online && FB){
+    setSyncStatus('En línea', 'ok');
+  }else if(!online){
+    setSyncStatus('Offline (Local)', 'bad');
+  }
+}
+
+async function executeSyncTask(task){
+  if(!FB) throw new Error('Firestore no inicializado');
+  if(task.kind === 'setDoc'){
+    await FB.doc(task.path).set(task.data, {merge: task.merge !== false});
+  }else if(task.kind === 'deleteDoc'){
+    await FB.doc(task.path).delete();
+  }else if(task.kind === 'upsertClientInAppClients'){
+    var snap = await FB.doc('app/clients').get();
+    var cloudClients = (snap.exists && Array.isArray(snap.data().clients)) ? snap.data().clients.slice() : appClients.slice();
+    var nc = task.client;
+    var idxCloud = cloudClients.findIndex(function(c){
+      return String(c.ruta) === String(nc.ruta) && normStr(c.nombre).toUpperCase() === normStr(nc.nombre).toUpperCase();
+    });
+    if(idxCloud >= 0) cloudClients[idxCloud] = Object.assign({}, cloudClients[idxCloud], nc);
+    else cloudClients.unshift(nc);
+    await FB.doc('app/clients').set({clients: cloudClients, updatedAt: Date.now()}, {merge: true});
+  }else if(task.kind === 'saveAppClientsArray'){
+    await FB.doc('app/clients').set({clients: task.clients || [], updatedAt: Date.now()}, {merge: true});
+  }
+}
+
+async function flushSyncQueue(silent){
+  if(flushingQueue) return;
+  if(!FB || (typeof navigator !== 'undefined' && navigator.onLine === false)){
+    updateSyncBadge();
+    return;
+  }
+  var q = getSyncQueue();
+  if(!q.length){
+    updateSyncBadge();
+    return;
+  }
+  flushingQueue = true;
+  var synced = 0;
+  try{
+    while(q.length > 0){
+      await executeSyncTask(q[0]);
+      q.shift();
+      synced++;
+      saveSyncQueue(q);
+    }
+    if(synced > 0 && !silent){
+      showToast('✓ ' + synced + ' cambio(s) sincronizado(s)');
+    }
+    setSyncStatus('En línea', 'ok');
+  }catch(e){
+    updateSyncBadge();
+  }finally{
+    flushingQueue = false;
+  }
+}
+
+async function writeWithOfflineQueue(task){
+  if(!FB || (typeof navigator !== 'undefined' && navigator.onLine === false)){
+    enqueueSyncTask(task);
+    return false;
+  }
+  try{
+    await executeSyncTask(task);
+    updateSyncBadge();
+    return true;
+  }catch(e){
+    enqueueSyncTask(task);
+    return false;
+  }
+}
 
 function openFachadaModal(srcUrl, titleText){
   if(!srcUrl) return;
@@ -438,24 +507,15 @@ function compressFacadeImage(file, callback){
   reader.onload = function(ev){
     var img = new Image();
     img.onload = function(){
-      var maxDim = 1024;
-      var w = img.width;
-      var h = img.height;
+      var maxDim = 1024, w = img.width, h = img.height;
       if(w > maxDim || h > maxDim){
-        if(w >= h){
-          h = Math.round((h * maxDim) / w);
-          w = maxDim;
-        }else{
-          w = Math.round((w * maxDim) / h);
-          h = maxDim;
-        }
+        if(w >= h){ h = Math.round((h * maxDim) / w); w = maxDim; }
+        else{ w = Math.round((w * maxDim) / h); h = maxDim; }
       }
       var canvas = document.createElement('canvas');
       canvas.width = w;
       canvas.height = h;
-      var ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, w, h);
-
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
       var quality = 0.78;
       var out = canvas.toDataURL('image/jpeg', quality);
       while(out.length > MAX_FACHADA_BYTES && quality > 0.35){
@@ -467,42 +527,6 @@ function compressFacadeImage(file, callback){
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
-}
-
-var flt = {
-  ruta: 'ALL',
-  localidad: 'ALL',
-  colonia: 'ALL',
-  periodo: 'ALL',
-  status: 'ALL',
-  search: ''
-};
-
-var map = null, markersLayer = null;
-var $ = function(id){ return document.getElementById(id); };
-var pad = function(n){ return ('0' + n).slice(-2); };
-var kd = function(t){ return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
-function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-function normStr(v){ return v == null ? '' : String(v).trim(); }
-function normNum(v){ if(v == null || v === '') return null; var n = Number(String(v).replace(',', '.').trim()); return isFinite(n) ? n : null; }
-
-function todayDayCode(){
-  var mapD = {1:'Lu', 2:'Ma', 3:'Mi', 4:'Ju', 5:'Vi', 6:'Sa'};
-  return mapD[new Date().getDay()] || 'Lu';
-}
-
-function showToast(msg){
-  var t = $('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._tm);
-  t._tm = setTimeout(function(){ t.classList.remove('show'); }, 2300);
-}
-
-function setSyncStatus(txt, cls){
-  var b = $('syncBadge');
-  b.textContent = txt;
-  b.className = 'sync' + (cls ? ' ' + cls : '');
 }
 
 function loadLocal(){
@@ -529,9 +553,40 @@ function saveLocal(){
   try{ localStorage.setItem(PROSP_KEY, JSON.stringify(records)); }catch(e){}
 }
 
+function loadParallelSheetsLocal(){
+  try{
+    var cn = JSON.parse(localStorage.getItem(SHEET_NUEVOS_KEY));
+    if(Array.isArray(cn)) clientesNuevosSheet = cn;
+  }catch(e){}
+  try{
+    var pr = JSON.parse(localStorage.getItem(SHEET_PROSP_KEY));
+    if(Array.isArray(pr)) prospectosSheet = pr;
+  }catch(e){}
+  updateSheetCountsLabel();
+}
+
+function saveParallelSheetsLocal(){
+  try{
+    localStorage.setItem(SHEET_NUEVOS_KEY, JSON.stringify(clientesNuevosSheet));
+    localStorage.setItem(SHEET_PROSP_KEY, JSON.stringify(prospectosSheet));
+  }catch(e){}
+  updateSheetCountsLabel();
+}
+
+function updateSheetCountsLabel(){
+  var el = $('sheetCountsLbl');
+  if(el){
+    el.textContent = 'Clientes Nuevos: ' + clientesNuevosSheet.length + ' · Prospectos: ' + prospectosSheet.length;
+  }
+}
+
 /* ==================== GEOLOCALIZACIÓN AUTOMÁTICA ==================== */
 async function reverseGeocode(lat, lon){
   var st = $('geoStatus');
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){
+    st.textContent = '✅ GPS guardado offline (verifica dirección manualmente)';
+    return;
+  }
   st.textContent = '⏳ Extrayendo calle, número, colonia y CP...';
   try{
     var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon) + '&addressdetails=1';
@@ -617,7 +672,7 @@ function resetForm(autoGeo){
   $('formTitle').textContent = 'Nuevo Prospecto / Cliente';
   $('btnCancelEdit').hidden = true;
   $('btnSaveRecord').textContent = '💾 Guardar registro';
-  setFormStatus('prospecto');
+  setFormStatus('cliente_nuevo');
   $('fNegocio').value = '';
   $('fCalle').value = '';
   $('fNumero').value = '';
@@ -633,63 +688,6 @@ function resetForm(autoGeo){
   });
   setFormDays([todayDayCode()]);
   if(autoGeo) captureGPS();
-}
-
-function loadRecordIntoForm(rec){
-  editingId = rec.id;
-  $('formTitle').textContent = 'Editar Registro';
-  $('btnCancelEdit').hidden = false;
-  $('btnSaveRecord').textContent = '💾 Actualizar registro';
-  setFormStatus(rec.estatus === 'cliente_nuevo' ? 'cliente_nuevo' : 'prospecto');
-  $('fRuta').value = rec.ruta || '1';
-  $('fNegocio').value = rec.negocio || '';
-  $('fCalle').value = rec.calle || '';
-  $('fNumero').value = rec.numero || '';
-  $('fColonia').value = rec.colonia || '';
-  $('fCp').value = rec.cp || '';
-  $('fLocalidad').value = rec.localidad || 'Mazatlán';
-  $('fContacto').value = rec.contacto || '';
-  $('fTelefono').value = rec.telefono || '';
-  $('fLat').value = rec.lat != null ? rec.lat : '';
-  $('fLon').value = rec.lon != null ? rec.lon : '';
-  $('fNotas').value = rec.notas || '';
-  setFachadaPhoto(rec.fachadaFoto || rec.fotoFachada || '');
-  setFormDays(rec.dias || []);
-  $('geoStatus').textContent = (rec.lat != null && rec.lon != null) ? '📍 Coordenadas guardadas' : '📍 Sin coordenadas';
-  switchTab('form');
-}
-
-/* ==================== HOJAS PARALELAS Y SINCRONIZACIÓN TERMINAL ==================== */
-var SHEET_NUEVOS_KEY = 'hoja-clientes-nuevos-v1';
-var SHEET_PROSP_KEY = 'hoja-prospectos-v1';
-var clientesNuevosSheet = [];
-var prospectosSheet = [];
-
-function loadParallelSheetsLocal(){
-  try{
-    var cn = JSON.parse(localStorage.getItem(SHEET_NUEVOS_KEY));
-    if(Array.isArray(cn)) clientesNuevosSheet = cn;
-  }catch(e){}
-  try{
-    var pr = JSON.parse(localStorage.getItem(SHEET_PROSP_KEY));
-    if(Array.isArray(pr)) prospectosSheet = pr;
-  }catch(e){}
-  updateSheetCountsLabel();
-}
-
-function saveParallelSheetsLocal(){
-  try{
-    localStorage.setItem(SHEET_NUEVOS_KEY, JSON.stringify(clientesNuevosSheet));
-    localStorage.setItem(SHEET_PROSP_KEY, JSON.stringify(prospectosSheet));
-  }catch(e){}
-  updateSheetCountsLabel();
-}
-
-function updateSheetCountsLabel(){
-  var el = $('sheetCountsLbl');
-  if(el){
-    el.textContent = 'Clientes Nuevos: ' + clientesNuevosSheet.length + ' · Prospectos: ' + prospectosSheet.length;
-  }
 }
 
 function formatSheetRow(rec, hojaNombre){
@@ -711,9 +709,19 @@ function formatSheetRow(rec, hojaNombre){
     notas: rec.notas || '',
     fachadaFoto: rec.fachadaFoto || '',
     fechaAlta: rec.fechaAlta || kd(new Date()),
-    fachadaFoto: rec.fachadaFoto || '',
     updatedAt: rec.updatedAt || Date.now()
   };
+}
+
+function saveAppClientsLocal(nextClients){
+  appClients = nextClients;
+  try{
+    var rawApp = {name:'Terminal de Ruta', user:'equipo', logo:'', metas:{}, sales:{}, sku:{}, off:[], clients:[]};
+    var parsed = JSON.parse(localStorage.getItem(APP_KEY));
+    if(parsed && typeof parsed === 'object') rawApp = Object.assign(rawApp, parsed);
+    rawApp.clients = nextClients;
+    localStorage.setItem(APP_KEY, JSON.stringify(rawApp));
+  }catch(e){}
 }
 
 async function addToTerminalRouteBase(rec){
@@ -731,105 +739,85 @@ async function addToTerminalRouteBase(rec){
     lat: rec.lat,
     lon: rec.lon,
     dias: Array.isArray(rec.dias) ? rec.dias : [],
+    fachadaFoto: rec.fachadaFoto || '',
     clienteNuevo: true,
     fechaAlta: rec.fechaAlta || kd(new Date())
   };
 
-  // 1. Actualizar localStorage de la Terminal (ventas-app-v2)
-  var rawApp = {name:'Terminal de Ruta', user:'equipo', logo:'', metas:{}, sales:{}, sku:{}, off:[], clients:[]};
-  try{
-    var parsed = JSON.parse(localStorage.getItem(APP_KEY));
-    if(parsed && typeof parsed === 'object') rawApp = Object.assign(rawApp, parsed);
-  }catch(e){}
-  if(!Array.isArray(rawApp.clients)) rawApp.clients = [];
-
-  var idxLocal = rawApp.clients.findIndex(function(c){
+  var localList = appClients.slice();
+  var idxLocal = localList.findIndex(function(c){
     return String(c.ruta) === rutaStr && normStr(c.nombre).toUpperCase() === normStr(newClient.nombre).toUpperCase();
   });
-  if(idxLocal >= 0){
-    rawApp.clients[idxLocal] = Object.assign({}, rawApp.clients[idxLocal], newClient);
-  }else{
-    rawApp.clients.unshift(newClient);
-  }
-  appClients = rawApp.clients;
-  try{ localStorage.setItem(APP_KEY, JSON.stringify(rawApp)); }catch(e){}
+  if(idxLocal >= 0) localList[idxLocal] = Object.assign({}, localList[idxLocal], newClient);
+  else localList.unshift(newClient);
+  saveAppClientsLocal(localList);
 
-  // 2. Actualizar base de clientes en Firestore (app/clients) para la ruta correspondiente
-  if(FB){
-    var snap = await FB.doc('app/clients').get();
-    var cloudClients = (snap.exists && Array.isArray(snap.data().clients)) ? snap.data().clients.slice() : rawApp.clients.slice();
-    var idxCloud = cloudClients.findIndex(function(c){
-      return String(c.ruta) === rutaStr && normStr(c.nombre).toUpperCase() === normStr(newClient.nombre).toUpperCase();
-    });
-    if(idxCloud >= 0){
-      cloudClients[idxCloud] = Object.assign({}, cloudClients[idxCloud], newClient);
-    }else{
-      cloudClients.unshift(newClient);
-    }
-    await FB.doc('app/clients').set({
-      clients: cloudClients,
-      updatedAt: Date.now()
-    }, {merge: true});
-  }
+  await writeWithOfflineQueue({
+    kind: 'upsertClientInAppClients',
+    client: newClient,
+    dedupeKey: 'upsert_cli_' + rutaStr + '_' + normStr(newClient.nombre).toUpperCase()
+  });
 }
 
 async function saveParallelSheetsAndTerminal(rec){
   var isClientNew = rec.estatus === 'cliente_nuevo';
 
   if(isClientNew){
-    // Guardar en hoja paralela "Clientes Nuevos" y quitar de "Prospectos" si estaba ahí
     var rowNew = formatSheetRow(rec, 'Clientes Nuevos');
     clientesNuevosSheet = clientesNuevosSheet.filter(function(x){ return x.id !== rec.id; });
     clientesNuevosSheet.unshift(rowNew);
     prospectosSheet = prospectosSheet.filter(function(x){ return x.id !== rec.id; });
   }else{
-    // Guardar en hoja paralela "Prospectos"
     var rowProsp = formatSheetRow(rec, 'Prospectos');
     prospectosSheet = prospectosSheet.filter(function(x){ return x.id !== rec.id; });
     prospectosSheet.unshift(rowProsp);
   }
-
   saveParallelSheetsLocal();
 
-  // Guardar también en colección general de prospección
   var idx = records.findIndex(function(x){ return x.id === rec.id; });
   if(idx >= 0) records[idx] = rec;
   else records.unshift(rec);
   saveLocal();
 
-  if(!FB) return;
+  await writeWithOfflineQueue({
+    kind: 'setDoc',
+    path: 'prospeccion/' + rec.id,
+    data: rec,
+    merge: true,
+    dedupeKey: 'prosp_' + rec.id
+  });
 
-  try{
-    await FB.doc('prospeccion/' + rec.id).set(rec, {merge: true});
-
-    if(isClientNew){
-      await Promise.all([
-        FB.doc('clientes_nuevos/' + rec.id).set(rowNew, {merge: true}),
-        FB.doc('hojas_prospeccion/clientes_nuevos').set({
-          hoja: 'Clientes Nuevos',
-          rows: clientesNuevosSheet,
-          updatedAt: Date.now()
-        }, {merge: true}),
-        FB.doc('hojas_prospeccion/prospectos').set({
-          hoja: 'Prospectos',
-          rows: prospectosSheet,
-          updatedAt: Date.now()
-        }, {merge: true}),
-        addToTerminalRouteBase(rec)
-      ]);
-    }else{
-      await Promise.all([
-        FB.doc('prospectos/' + rec.id).set(rowProsp, {merge: true}),
-        FB.doc('hojas_prospeccion/prospectos').set({
-          hoja: 'Prospectos',
-          rows: prospectosSheet,
-          updatedAt: Date.now()
-        }, {merge: true})
-      ]);
-    }
-    setSyncStatus('En línea', 'ok');
-  }catch(e){
-    setSyncStatus('Offline (Local)', 'bad');
+  if(isClientNew){
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'clientes_nuevos/' + rec.id,
+      data: formatSheetRow(rec, 'Clientes Nuevos'),
+      merge: true,
+      dedupeKey: 'cn_' + rec.id
+    });
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/clientes_nuevos',
+      data: {hoja: 'Clientes Nuevos', rows: clientesNuevosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_cn'
+    });
+    await addToTerminalRouteBase(rec);
+  }else{
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'prospectos/' + rec.id,
+      data: formatSheetRow(rec, 'Prospectos'),
+      merge: true,
+      dedupeKey: 'pr_' + rec.id
+    });
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/prospectos',
+      data: {hoja: 'Prospectos', rows: prospectosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_pr'
+    });
   }
 }
 
@@ -871,7 +859,7 @@ function downloadParallelSheetsExcel(){
   showToast('Excel descargado');
 }
 
-/* ==================== EVENTOS ==================== */
+$('syncBadge').onclick = function(){ flushSyncQueue(false); };
 $('btnRefreshGeo').onclick = captureGPS;
 $('btnCancelEdit').onclick = function(){ resetForm(true); };
 $('btnClearForm').onclick = function(){ resetForm(true); };
@@ -950,32 +938,29 @@ $('btnSaveRecord').onclick = async function(){
   };
 
   await saveParallelSheetsAndTerminal(rec);
+  var pending = getSyncQueue().length;
   if(editingId){
-    showToast('Registro actualizado');
+    showToast(pending ? 'Actualizado offline (pendiente sync)' : 'Registro actualizado');
+  }else if(rec.estatus === 'cliente_nuevo'){
+    showToast(pending ? 'Guardado offline · Sincronizará al volver red' : '✅ Agregado a Ruta ' + ruta + ' y hoja Clientes Nuevos');
   }else{
-    showToast(rec.estatus === 'cliente_nuevo'
-      ? '✅ Agregado a Ruta ' + ruta + ' y hoja Clientes Nuevos'
-      : '🎯 Guardado en hoja Prospectos');
+    showToast(pending ? 'Prospecto guardado offline' : '🎯 Guardado en hoja Prospectos');
   }
   resetForm(true);
 };
 
-
-var PC_STATE={tab:'nuevos',ruta:'ALL',q:'',nuevos:[],prospectos:[],loading:false,editingKey:null,_shown:[],_targetItem:null};
-
-function isAllowedRoute(r){return RUTAS_PERMITIDAS.indexOf(String(r))>=0}
-function clientKey(c){return[normStr(c.ruta),normStr(c.nombre||c.negocio).toUpperCase(),normStr(c.calle).toUpperCase(),normStr(c.num||c.numero).toUpperCase(),normStr(c.colonia).toUpperCase()].join('|')}
+var PC_STATE = {tab:'nuevos', ruta:'ALL', q:'', nuevos:[], prospectos:[], loading:false, editingKey:null, _shown:[], _targetItem:null};
 
 function parseDiasField(rawDias){
   if(Array.isArray(rawDias)){
     return rawDias.map(function(d){
-      var s=normStr(d).slice(0,2).toLowerCase();
+      var s = normStr(d).slice(0,2).toLowerCase();
       return s==='lu'?'Lu':s==='ma'?'Ma':(s==='mi'||s==='mí')?'Mi':s==='ju'?'Ju':s==='vi'?'Vi':(s==='sa'||s==='sá')?'Sa':'';
     }).filter(Boolean);
   }
-  if(typeof rawDias==='string'&&rawDias.trim()){
+  if(typeof rawDias==='string' && rawDias.trim()){
     return rawDias.split(/[,;|/\s]+/).map(function(d){
-      var s=normStr(d).slice(0,2).toLowerCase();
+      var s = normStr(d).slice(0,2).toLowerCase();
       return s==='lu'?'Lu':s==='ma'?'Ma':(s==='mi'||s==='mí')?'Mi':s==='ju'?'Ju':s==='vi'?'Vi':(s==='sa'||s==='sá')?'Sa':'';
     }).filter(Boolean);
   }
@@ -983,579 +968,605 @@ function parseDiasField(rawDias){
 }
 
 function buildClienteNuevoStruct(item){
-  var rk=String(item.ruta||'1');
-  if(!isAllowedRoute(rk))rk='1';
-  var dias=Array.isArray(item.dias)?item.dias.filter(function(d){return['Lu','Ma','Mi','Ju','Vi','Sa'].indexOf(d)>=0}):[];
+  var rk = String(item.ruta || '1');
+  if(!isAllowedRoute(rk)) rk = '1';
+  var dias = Array.isArray(item.dias) ? item.dias.filter(function(d){ return ['Lu','Ma','Mi','Ju','Vi','Sa'].indexOf(d) >= 0; }) : [];
   return {
-    ruta:rk,
-    nombre:normStr(item.nombre||item.negocio),
-    calle:normStr(item.calle),
-    num:normStr(item.num||item.numero),
-    colonia:normStr(item.colonia),
-    cp:normStr(item.cp),
-    contacto:normStr(item.contacto),
-    telefono:normStr(item.telefono),
-    lat:item.lat!==undefined?normNum(item.lat):null,
-    lon:item.lon!==undefined?normNum(item.lon):null,
-    dias:dias,
-    clienteNuevo:true,
-    fechaAlta:normStr(item.fechaAlta)||kd(new Date())
+    ruta: rk,
+    nombre: normStr(item.nombre || item.negocio),
+    calle: normStr(item.calle),
+    num: normStr(item.num || item.numero),
+    colonia: normStr(item.colonia),
+    cp: normStr(item.cp),
+    contacto: normStr(item.contacto),
+    telefono: normStr(item.telefono),
+    lat: item.lat !== undefined ? normNum(item.lat) : null,
+    lon: item.lon !== undefined ? normNum(item.lon) : null,
+    fachadaFoto: normStr(item.fachadaFoto),
+    dias: dias,
+    clienteNuevo: true,
+    fechaAlta: normStr(item.fechaAlta) || kd(new Date())
   };
 }
 
-function pcRecordKey(item,isNuevo){
-  if(item&&item.id)return (isNuevo?'N:':'P:')+String(item.id);
-  return (isNuevo?'N:':'P:')+clientKey(item||{});
-}
-
-function syncAppClientsLocalAndCloud(nextClients){
-  appClients=nextClients;
-  try{
-    var rawApp={name:'Terminal de Ruta',user:'equipo',logo:'',metas:{},sales:{},sku:{},off:[],clients:[]};
-    var parsed=JSON.parse(localStorage.getItem(APP_KEY));
-    if(parsed&&typeof parsed==='object')rawApp=Object.assign(rawApp,parsed);
-    rawApp.clients=nextClients;
-    localStorage.setItem(APP_KEY,JSON.stringify(rawApp));
-  }catch(e){}
-  if(FB){
-    FB.doc('app/clients').set({clients:nextClients,updatedAt:Date.now()},{merge:true}).catch(function(){});
-  }
+function pcRecordKey(item, isNuevo){
+  if(item && item.id) return (isNuevo ? 'N:' : 'P:') + String(item.id);
+  return (isNuevo ? 'N:' : 'P:') + clientKey(item || {});
 }
 
 async function fetchProspeccionYClientes(){
-  var nuevosMap={};
-  var prospMap={};
+  var nuevosMap = {};
+  var prospMap = {};
 
-  (appClients||[]).forEach(function(c){
-    if(c&&isAllowedRoute(c.ruta)&&(c.clienteNuevo||normStr(c['CLIENTE NUEVO']))){
-      var cn=buildClienteNuevoStruct(c);
-      nuevosMap[clientKey(cn)]=cn;
+  (appClients || []).forEach(function(c){
+    if(c && isAllowedRoute(c.ruta) && (c.clienteNuevo || normStr(c['CLIENTE NUEVO']))){
+      var cn = buildClienteNuevoStruct(c);
+      nuevosMap[clientKey(cn)] = cn;
     }
   });
 
-  (clientesNuevosSheet||[]).forEach(function(nc){
-    if(nc&&isAllowedRoute(nc.ruta)){
-      var cn=buildClienteNuevoStruct(nc);
-      nuevosMap[clientKey(cn)]=cn;
+  (clientesNuevosSheet || []).forEach(function(nc){
+    if(nc && isAllowedRoute(nc.ruta)){
+      var cn = buildClienteNuevoStruct(nc);
+      nuevosMap[clientKey(cn)] = cn;
     }
   });
 
-  (prospectosSheet||[]).forEach(function(ps){
-    if(ps&&isAllowedRoute(ps.ruta)){
-      var pRec={
-        id:normStr(ps.id||''),
-        ruta:String(ps.ruta||'1'),
-        nombre:normStr(ps.negocio||ps.nombre),
-        calle:normStr(ps.calle),
-        num:normStr(ps.numero||ps.num),
-        colonia:normStr(ps.colonia),
-        cp:normStr(ps.cp),
-        contacto:normStr(ps.contacto),
-        telefono:normStr(ps.telefono),
-        lat:ps.lat!=null?normNum(ps.lat):null,
-        lon:ps.lon!=null?normNum(ps.lon):null,
-        dias:parseDiasField(ps.dias),
-        fechaAlta:normStr(ps.fechaAlta)||kd(new Date()),
-        notas:normStr(ps.notas),
-        estatus:'Prospecto',
-        esProspecto:true,
-        clienteNuevo:false
+  (prospectosSheet || []).forEach(function(ps){
+    if(ps && isAllowedRoute(ps.ruta)){
+      var pRec = {
+        id: normStr(ps.id || ''),
+        ruta: String(ps.ruta || '1'),
+        nombre: normStr(ps.negocio || ps.nombre),
+        calle: normStr(ps.calle),
+        num: normStr(ps.numero || ps.num),
+        colonia: normStr(ps.colonia),
+        cp: normStr(ps.cp),
+        contacto: normStr(ps.contacto),
+        telefono: normStr(ps.telefono),
+        lat: ps.lat != null ? normNum(ps.lat) : null,
+        lon: ps.lon != null ? normNum(ps.lon) : null,
+        fachadaFoto: normStr(ps.fachadaFoto),
+        dias: parseDiasField(ps.dias),
+        fechaAlta: normStr(ps.fechaAlta) || kd(new Date()),
+        notas: normStr(ps.notas),
+        estatus: 'Prospecto',
+        esProspecto: true,
+        clienteNuevo: false
       };
-      if(pRec.nombre)prospMap[pRec.id||clientKey(pRec)]=pRec;
+      if(pRec.nombre) prospMap[pRec.id || clientKey(pRec)] = pRec;
     }
   });
 
-  (records||[]).forEach(function(r){
-    if(!r||!isAllowedRoute(r.ruta))return;
-    var nom=normStr(r.negocio||r.nombre);
-    if(!nom)return;
-    if(r.estatus==='cliente_nuevo'){
-      var cn=buildClienteNuevoStruct(Object.assign({},r,{nombre:nom}));
-      nuevosMap[clientKey(cn)]=cn;
+  (records || []).forEach(function(r){
+    if(!r || !isAllowedRoute(r.ruta)) return;
+    var nom = normStr(r.negocio || r.nombre);
+    if(!nom) return;
+    if(r.estatus === 'cliente_nuevo'){
+      var cn = buildClienteNuevoStruct(Object.assign({}, r, {nombre: nom}));
+      nuevosMap[clientKey(cn)] = cn;
     }else{
-      var pr={
-        id:normStr(r.id||''),
-        ruta:String(r.ruta||'1'),
-        nombre:nom,
-        calle:normStr(r.calle),
-        num:normStr(r.numero||r.num),
-        colonia:normStr(r.colonia),
-        cp:normStr(r.cp),
-        contacto:normStr(r.contacto),
-        telefono:normStr(r.telefono),
-        lat:r.lat!=null?normNum(r.lat):null,
-        lon:r.lon!=null?normNum(r.lon):null,
-        dias:parseDiasField(r.dias),
-        fechaAlta:normStr(r.fechaAlta)||kd(new Date()),
-        notas:normStr(r.notas),
-        estatus:'Prospecto',
-        esProspecto:true,
-        clienteNuevo:false
+      var pr = {
+        id: normStr(r.id || ''),
+        ruta: String(r.ruta || '1'),
+        nombre: nom,
+        calle: normStr(r.calle),
+        num: normStr(r.numero || r.num),
+        colonia: normStr(r.colonia),
+        cp: normStr(r.cp),
+        contacto: normStr(r.contacto),
+        telefono: normStr(r.telefono),
+        lat: r.lat != null ? normNum(r.lat) : null,
+        lon: r.lon != null ? normNum(r.lon) : null,
+        fachadaFoto: normStr(r.fachadaFoto),
+        dias: parseDiasField(r.dias),
+        fechaAlta: normStr(r.fechaAlta) || kd(new Date()),
+        notas: normStr(r.notas),
+        estatus: 'Prospecto',
+        esProspecto: true,
+        clienteNuevo: false
       };
-      prospMap[pr.id||clientKey(pr)]=pr;
+      prospMap[pr.id || clientKey(pr)] = pr;
     }
   });
 
-  if(FB){
+  if(FB && (typeof navigator === 'undefined' || navigator.onLine !== false)){
     try{
-      var snapC=await FB.doc('app/clients').get();
-      if(snapC.exists&&Array.isArray(snapC.data().clients)){
-        appClients=snapC.data().clients;
+      var snapC = await FB.doc('app/clients').get();
+      if(snapC.exists && Array.isArray(snapC.data().clients)){
+        appClients = snapC.data().clients;
         appClients.forEach(function(c){
-          if(c&&isAllowedRoute(c.ruta)&&(c.clienteNuevo||normStr(c['CLIENTE NUEVO']))){
-            var cn=buildClienteNuevoStruct(c);
-            nuevosMap[clientKey(cn)]=cn;
+          if(c && isAllowedRoute(c.ruta) && (c.clienteNuevo || normStr(c['CLIENTE NUEVO']))){
+            var cn = buildClienteNuevoStruct(c);
+            nuevosMap[clientKey(cn)] = cn;
           }
         });
       }
     }catch(e){}
 
     try{
-      var qsCN=await FB.collection('clientes_nuevos').get();
+      var qsCN = await FB.collection('clientes_nuevos').get();
       qsCN.forEach(function(doc){
-        var d=doc.data()||{};
+        var d = doc.data() || {};
         if(isAllowedRoute(d.ruta)){
-          var cn=buildClienteNuevoStruct(Object.assign({},d,{id:d.id||doc.id}));
-          if(cn.nombre)nuevosMap[clientKey(cn)]=cn;
+          var cn = buildClienteNuevoStruct(Object.assign({}, d, {id: d.id || doc.id}));
+          if(cn.nombre) nuevosMap[clientKey(cn)] = cn;
         }
       });
     }catch(e){}
 
     try{
-      var qsP=await FB.collection('prospectos').get();
+      var qsP = await FB.collection('prospectos').get();
       qsP.forEach(function(doc){
-        var d=doc.data()||{};
-        var rk=String(d.ruta||'1');
-        var nom=normStr(d.negocio||d.nombre);
-        if(nom&&isAllowedRoute(rk)){
-          var pr={
-            id:normStr(d.id||doc.id),
-            ruta:rk,
-            nombre:nom,
-            calle:normStr(d.calle),
-            num:normStr(d.numero||d.num),
-            colonia:normStr(d.colonia),
-            cp:normStr(d.cp),
-            contacto:normStr(d.contacto),
-            telefono:normStr(d.telefono),
-            lat:d.lat!=null?normNum(d.lat):null,
-            lon:d.lon!=null?normNum(d.lon):null,
-            dias:parseDiasField(d.dias),
-            fechaAlta:normStr(d.fechaAlta)||kd(new Date()),
-            notas:normStr(d.notas),
-            estatus:'Prospecto',
-            esProspecto:true,
-            clienteNuevo:false
+        var d = doc.data() || {};
+        var rk = String(d.ruta || '1');
+        var nom = normStr(d.negocio || d.nombre);
+        if(nom && isAllowedRoute(rk)){
+          var pr = {
+            id: normStr(d.id || doc.id),
+            ruta: rk,
+            nombre: nom,
+            calle: normStr(d.calle),
+            num: normStr(d.numero || d.num),
+            colonia: normStr(d.colonia),
+            cp: normStr(d.cp),
+            contacto: normStr(d.contacto),
+            telefono: normStr(d.telefono),
+            lat: d.lat != null ? normNum(d.lat) : null,
+            lon: d.lon != null ? normNum(d.lon) : null,
+            fachadaFoto: normStr(d.fachadaFoto),
+            dias: parseDiasField(d.dias),
+            fechaAlta: normStr(d.fechaAlta) || kd(new Date()),
+            notas: normStr(d.notas),
+            estatus: 'Prospecto',
+            esProspecto: true,
+            clienteNuevo: false
           };
-          prospMap[pr.id||clientKey(pr)]=pr;
+          prospMap[pr.id || clientKey(pr)] = pr;
         }
       });
     }catch(e){}
   }
 
-  return{
-    clientesNuevos:Object.keys(nuevosMap).map(function(k){return nuevosMap[k]}),
-    prospectos:Object.keys(prospMap).map(function(k){return prospMap[k]})
+  return {
+    clientesNuevos: Object.keys(nuevosMap).map(function(k){ return nuevosMap[k]; }),
+    prospectos: Object.keys(prospMap).map(function(k){ return prospMap[k]; })
   };
 }
 
 async function refreshPCViewer(fetchRemote){
-  if(PC_STATE.loading)return;
-  PC_STATE.loading=true;
+  if(PC_STATE.loading) return;
+  PC_STATE.loading = true;
   try{
-    var modData=fetchRemote!==false?await fetchProspeccionYClientes():{prospectos:PC_STATE.prospectos,clientesNuevos:PC_STATE.nuevos};
-    var sortFn=function(a,b){
-      var ra=parseInt(a.ruta,10)||999,rb=parseInt(b.ruta,10)||999;
-      if(ra!==rb)return ra-rb;
-      return normStr(a.nombre).localeCompare(normStr(b.nombre),'es');
+    var modData = fetchRemote !== false
+      ? await fetchProspeccionYClientes()
+      : {prospectos: PC_STATE.prospectos, clientesNuevos: PC_STATE.nuevos};
+    var sortFn = function(a, b){
+      var ra = parseInt(a.ruta, 10) || 999, rb = parseInt(b.ruta, 10) || 999;
+      if(ra !== rb) return ra - rb;
+      return normStr(a.nombre).localeCompare(normStr(b.nombre), 'es');
     };
-    PC_STATE.nuevos=(modData.clientesNuevos||[]).slice().sort(sortFn);
-    if(fetchRemote!==false){
-      PC_STATE.prospectos=(modData.prospectos||[]).slice().sort(sortFn);
-    }
+    PC_STATE.nuevos = (modData.clientesNuevos || []).slice().sort(sortFn);
+    PC_STATE.prospectos = (modData.prospectos || []).slice().sort(sortFn);
     renderPCViewer();
   }catch(e){
-    var lv=$('pcListView');
-    if(lv)lv.innerHTML='<div class="small bad" style="padding:12px">No se pudieron consultar los registros.</div>';
+    var lv = $('pcListView');
+    if(lv) lv.innerHTML = '<div class="small bad" style="padding:12px">No se pudieron consultar los registros.</div>';
   }finally{
-    PC_STATE.loading=false;
+    PC_STATE.loading = false;
   }
 }
 
-async function persistProspOrNuevoChange(listType,updatedItem,isDelete){
-  var target=PC_STATE._targetItem;
-  if(listType==='nuevos'){
-    var nextClients=(appClients||[]).filter(function(c){
-      if(!target)return true;
-      return clientKey(c)!==clientKey(target);
+async function persistProspOrNuevoChange(listType, updatedItem, isDelete){
+  var target = PC_STATE._targetItem;
+  if(listType === 'nuevos'){
+    var nextClients = (appClients || []).filter(function(c){
+      if(!target) return true;
+      return clientKey(c) !== clientKey(target);
     });
-    if(!isDelete&&updatedItem){
-      var structCli=buildClienteNuevoStruct(updatedItem);
-      var idxCli=nextClients.findIndex(function(c){return clientKey(c)===clientKey(structCli)});
-      if(idxCli>=0)nextClients[idxCli]=Object.assign({},nextClients[idxCli],structCli);
+    if(!isDelete && updatedItem){
+      var structCli = buildClienteNuevoStruct(updatedItem);
+      var idxCli = nextClients.findIndex(function(c){ return clientKey(c) === clientKey(structCli); });
+      if(idxCli >= 0) nextClients[idxCli] = Object.assign({}, nextClients[idxCli], structCli);
       else nextClients.unshift(structCli);
     }
-    syncAppClientsLocalAndCloud(nextClients);
-
-    clientesNuevosSheet=clientesNuevosSheet.filter(function(x){
-      if(!target)return true;
-      return clientKey(x)!==clientKey(target);
+    saveAppClientsLocal(nextClients);
+    await writeWithOfflineQueue({
+      kind: 'saveAppClientsArray',
+      clients: nextClients,
+      dedupeKey: 'app_clients_full'
     });
-    if(!isDelete&&updatedItem){
-      clientesNuevosSheet.unshift(formatSheetRow(Object.assign({},updatedItem,{negocio:updatedItem.nombre,numero:updatedItem.num}),'Clientes Nuevos'));
+
+    clientesNuevosSheet = clientesNuevosSheet.filter(function(x){
+      if(!target) return true;
+      return clientKey(x) !== clientKey(target);
+    });
+    if(!isDelete && updatedItem){
+      clientesNuevosSheet.unshift(formatSheetRow(Object.assign({}, updatedItem, {negocio: updatedItem.nombre, numero: updatedItem.num}), 'Clientes Nuevos'));
     }
 
-    records=records.filter(function(r){
-      if(!target)return true;
-      if(target.id&&r.id&&String(r.id)===String(target.id))return false;
-      return clientKey(r)===clientKey(target)&&r.estatus==='cliente_nuevo';
+    records = records.filter(function(r){
+      if(!target) return true;
+      if(target.id && r.id && String(r.id) === String(target.id)) return false;
+      return clientKey(r) === clientKey(target) && r.estatus === 'cliente_nuevo';
     });
-    if(!isDelete&&updatedItem){
-      var rNew={
-        id:(target&&target.id)||(updatedItem.id)||('CN_'+Date.now()),
-        estatus:'cliente_nuevo',
-        ruta:String(updatedItem.ruta||'1'),
-        negocio:updatedItem.nombre,
-        calle:updatedItem.calle||'',
-        numero:updatedItem.num||'',
-        colonia:updatedItem.colonia||'',
-        cp:updatedItem.cp||'',
-        contacto:updatedItem.contacto||'',
-        telefono:updatedItem.telefono||'',
-        lat:updatedItem.lat!=null?updatedItem.lat:null,
-        lon:updatedItem.lon!=null?updatedItem.lon:null,
-        dias:Array.isArray(updatedItem.dias)?updatedItem.dias:[],
-        notas:updatedItem.notas||'',
-        fechaAlta:updatedItem.fechaAlta||kd(new Date()),
-        updatedAt:Date.now()
+    if(!isDelete && updatedItem){
+      var rNew = {
+        id: (target && target.id) || (updatedItem.id) || ('CN_' + Date.now()),
+        estatus: 'cliente_nuevo',
+        ruta: String(updatedItem.ruta || '1'),
+        negocio: updatedItem.nombre,
+        calle: updatedItem.calle || '',
+        numero: updatedItem.num || '',
+        colonia: updatedItem.colonia || '',
+        cp: updatedItem.cp || '',
+        contacto: updatedItem.contacto || '',
+        telefono: updatedItem.telefono || '',
+        lat: updatedItem.lat != null ? updatedItem.lat : null,
+        lon: updatedItem.lon != null ? updatedItem.lon : null,
+        fachadaFoto: updatedItem.fachadaFoto || '',
+        dias: Array.isArray(updatedItem.dias) ? updatedItem.dias : [],
+        notas: updatedItem.notas || '',
+        fechaAlta: updatedItem.fechaAlta || kd(new Date()),
+        updatedAt: Date.now()
       };
       records.unshift(rNew);
     }
     saveLocal();
     saveParallelSheetsLocal();
 
-    if(FB){
-      var targetId=(target&&target.id)||(updatedItem&&updatedItem.id)||'';
-      if(isDelete&&targetId){
-        try{await FB.collection('clientes_nuevos').doc(String(targetId)).delete()}catch(e){}
-      }else if(updatedItem){
-        var docId=targetId||('CN_'+Date.now());
-        try{
-          await FB.collection('clientes_nuevos').doc(String(docId)).set(Object.assign({},updatedItem,{id:docId,tipo:'cliente_nuevo',clienteNuevo:true,updatedAt:Date.now()}),{merge:true});
-        }catch(e){}
-      }
-      try{
-        await FB.doc('hojas_prospeccion/clientes_nuevos').set({hoja:'Clientes Nuevos',rows:clientesNuevosSheet,updatedAt:Date.now()},{merge:true});
-      }catch(e){}
+    var targetId = (target && target.id) || (updatedItem && updatedItem.id) || '';
+    if(isDelete && targetId){
+      await writeWithOfflineQueue({
+        kind: 'deleteDoc',
+        path: 'clientes_nuevos/' + String(targetId),
+        dedupeKey: 'del_cn_' + String(targetId)
+      });
+    }else if(updatedItem){
+      var docId = targetId || ('CN_' + Date.now());
+      await writeWithOfflineQueue({
+        kind: 'setDoc',
+        path: 'clientes_nuevos/' + String(docId),
+        data: Object.assign({}, updatedItem, {id: docId, tipo: 'cliente_nuevo', clienteNuevo: true, updatedAt: Date.now()}),
+        merge: true,
+        dedupeKey: 'cn_' + String(docId)
+      });
     }
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/clientes_nuevos',
+      data: {hoja: 'Clientes Nuevos', rows: clientesNuevosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_cn'
+    });
   }else{
-    var nextProsp=PC_STATE.prospectos.filter(function(p){
-      if(!target)return true;
-      if(target.id&&p.id)return String(p.id)!==String(target.id);
-      return clientKey(p)!==clientKey(target);
+    var nextProsp = PC_STATE.prospectos.filter(function(p){
+      if(!target) return true;
+      if(target.id && p.id) return String(p.id) !== String(target.id);
+      return clientKey(p) !== clientKey(target);
     });
-    if(!isDelete&&updatedItem){
-      nextProsp.unshift(Object.assign({},updatedItem,{esProspecto:true,clienteNuevo:false,estatus:updatedItem.estatus||'Prospecto'}));
+    if(!isDelete && updatedItem){
+      nextProsp.unshift(Object.assign({}, updatedItem, {esProspecto: true, clienteNuevo: false, estatus: updatedItem.estatus || 'Prospecto'}));
     }
-    PC_STATE.prospectos=nextProsp;
+    PC_STATE.prospectos = nextProsp;
 
-    prospectosSheet=prospectosSheet.filter(function(x){
-      if(!target)return true;
-      if(target.id&&x.id)return String(x.id)!==String(target.id);
-      return clientKey(x)!==clientKey(target);
+    prospectosSheet = prospectosSheet.filter(function(x){
+      if(!target) return true;
+      if(target.id && x.id) return String(x.id) !== String(target.id);
+      return clientKey(x) !== clientKey(target);
     });
-    if(!isDelete&&updatedItem){
-      prospectosSheet.unshift(formatSheetRow(Object.assign({},updatedItem,{id:updatedItem.id||('PR_'+Date.now()),negocio:updatedItem.nombre,numero:updatedItem.num}),'Prospectos'));
+    if(!isDelete && updatedItem){
+      prospectosSheet.unshift(formatSheetRow(Object.assign({}, updatedItem, {id: updatedItem.id || ('PR_' + Date.now()), negocio: updatedItem.nombre, numero: updatedItem.num}), 'Prospectos'));
     }
 
-    records=records.filter(function(r){
-      if(!target)return true;
-      if(target.id&&r.id)return String(r.id)!==String(target.id);
-      return clientKey(r)===clientKey(target)&&r.estatus!=='cliente_nuevo';
+    records = records.filter(function(r){
+      if(!target) return true;
+      if(target.id && r.id) return String(r.id) !== String(target.id);
+      return clientKey(r) === clientKey(target) && r.estatus !== 'cliente_nuevo';
     });
-    if(!isDelete&&updatedItem){
+    if(!isDelete && updatedItem){
       records.unshift({
-        id:updatedItem.id||('PR_'+Date.now()),
-        estatus:'prospecto',
-        ruta:String(updatedItem.ruta||'1'),
-        negocio:updatedItem.nombre,
-        calle:updatedItem.calle||'',
-        numero:updatedItem.num||'',
-        colonia:updatedItem.colonia||'',
-        cp:updatedItem.cp||'',
-        contacto:updatedItem.contacto||'',
-        telefono:updatedItem.telefono||'',
-        lat:updatedItem.lat!=null?updatedItem.lat:null,
-        lon:updatedItem.lon!=null?updatedItem.lon:null,
-        dias:Array.isArray(updatedItem.dias)?updatedItem.dias:[],
-        notas:updatedItem.notas||'',
-        fechaAlta:updatedItem.fechaAlta||kd(new Date()),
-        updatedAt:Date.now()
+        id: updatedItem.id || ('PR_' + Date.now()),
+        estatus: 'prospecto',
+        ruta: String(updatedItem.ruta || '1'),
+        negocio: updatedItem.nombre,
+        calle: updatedItem.calle || '',
+        numero: updatedItem.num || '',
+        colonia: updatedItem.colonia || '',
+        cp: updatedItem.cp || '',
+        contacto: updatedItem.contacto || '',
+        telefono: updatedItem.telefono || '',
+        lat: updatedItem.lat != null ? updatedItem.lat : null,
+        lon: updatedItem.lon != null ? updatedItem.lon : null,
+        fachadaFoto: updatedItem.fachadaFoto || '',
+        dias: Array.isArray(updatedItem.dias) ? updatedItem.dias : [],
+        notas: updatedItem.notas || '',
+        fechaAlta: updatedItem.fechaAlta || kd(new Date()),
+        updatedAt: Date.now()
       });
     }
     saveLocal();
     saveParallelSheetsLocal();
 
-    if(FB){
-      var pId=(target&&target.id)||(updatedItem&&updatedItem.id)||'';
-      if(isDelete&&pId){
-        try{await FB.collection('prospectos').doc(String(pId)).delete()}catch(e){}
-        try{await FB.collection('prospeccion').doc(String(pId)).delete()}catch(e){}
-      }else if(updatedItem){
-        var docPId=pId||('PR_'+Date.now());
-        var payloadP=Object.assign({},updatedItem,{
-          id:docPId,
-          negocio:updatedItem.nombre,
-          numero:updatedItem.num,
-          estatus:'prospecto',
-          esProspecto:true,
-          clienteNuevo:false,
-          updatedAt:Date.now()
-        });
-        try{await FB.collection('prospectos').doc(String(docPId)).set(payloadP,{merge:true})}catch(e){}
-        try{await FB.collection('prospeccion').doc(String(docPId)).set(payloadP,{merge:true})}catch(e){}
-      }
-      try{
-        await FB.doc('hojas_prospeccion/prospectos').set({hoja:'Prospectos',rows:prospectosSheet,updatedAt:Date.now()},{merge:true});
-      }catch(e){}
+    var pId = (target && target.id) || (updatedItem && updatedItem.id) || '';
+    if(isDelete && pId){
+      await writeWithOfflineQueue({kind: 'deleteDoc', path: 'prospectos/' + String(pId), dedupeKey: 'del_pr_' + String(pId)});
+      await writeWithOfflineQueue({kind: 'deleteDoc', path: 'prospeccion/' + String(pId), dedupeKey: 'del_prosp_' + String(pId)});
+    }else if(updatedItem){
+      var docPId = pId || ('PR_' + Date.now());
+      var payloadP = Object.assign({}, updatedItem, {
+        id: docPId,
+        negocio: updatedItem.nombre,
+        numero: updatedItem.num,
+        estatus: 'prospecto',
+        esProspecto: true,
+        clienteNuevo: false,
+        updatedAt: Date.now()
+      });
+      await writeWithOfflineQueue({kind: 'setDoc', path: 'prospectos/' + String(docPId), data: payloadP, merge: true, dedupeKey: 'pr_' + String(docPId)});
+      await writeWithOfflineQueue({kind: 'setDoc', path: 'prospeccion/' + String(docPId), data: payloadP, merge: true, dedupeKey: 'prosp_' + String(docPId)});
     }
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/prospectos',
+      data: {hoja: 'Prospectos', rows: prospectosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_pr'
+    });
   }
 }
 
 async function promoteProspectoToClienteNuevo(item){
-  if(!item)return;
-  var newCli=buildClienteNuevoStruct(Object.assign({},item,{clienteNuevo:true,fechaAlta:item.fechaAlta||kd(new Date())}));
-  var nextClients=(appClients||[]).slice();
-  var idx=nextClients.findIndex(function(c){return clientKey(c)===clientKey(newCli)});
-  if(idx>=0)nextClients[idx]=Object.assign({},nextClients[idx],newCli);
+  if(!item) return;
+  var newCli = buildClienteNuevoStruct(Object.assign({}, item, {clienteNuevo: true, fechaAlta: item.fechaAlta || kd(new Date())}));
+  var nextClients = (appClients || []).slice();
+  var idx = nextClients.findIndex(function(c){ return clientKey(c) === clientKey(newCli); });
+  if(idx >= 0) nextClients[idx] = Object.assign({}, nextClients[idx], newCli);
   else nextClients.unshift(newCli);
-  syncAppClientsLocalAndCloud(nextClients);
+  saveAppClientsLocal(nextClients);
+  await writeWithOfflineQueue({kind: 'saveAppClientsArray', clients: nextClients, dedupeKey: 'app_clients_full'});
 
-  var rowNew=formatSheetRow(Object.assign({},item,{negocio:newCli.nombre,numero:newCli.num,clienteNuevo:true}),'Clientes Nuevos');
-  clientesNuevosSheet=clientesNuevosSheet.filter(function(x){return clientKey(x)!==clientKey(newCli)});
+  var rowNew = formatSheetRow(Object.assign({}, item, {negocio: newCli.nombre, numero: newCli.num, clienteNuevo: true}), 'Clientes Nuevos');
+  clientesNuevosSheet = clientesNuevosSheet.filter(function(x){ return clientKey(x) !== clientKey(newCli); });
   clientesNuevosSheet.unshift(rowNew);
 
-  PC_STATE._targetItem=item;
-  await persistProspOrNuevoChange('prospectos',null,true);
-  PC_STATE._targetItem=null;
+  PC_STATE._targetItem = item;
+  await persistProspOrNuevoChange('prospectos', null, true);
+  PC_STATE._targetItem = null;
 
-  records=records.filter(function(r){
-    if(item.id&&r.id&&String(r.id)===String(item.id))return false;
-    return clientKey(r)===clientKey(item);
+  records = records.filter(function(r){
+    if(item.id && r.id && String(r.id) === String(item.id)) return false;
+    return clientKey(r) === clientKey(item);
   });
-  records.unshift(Object.assign({},item,{
-    id:item.id?('CN_'+String(item.id).replace(/^PR_/i,'')):('CN_'+Date.now()),
-    estatus:'cliente_nuevo',
-    negocio:newCli.nombre,
-    numero:newCli.num,
-    updatedAt:Date.now()
+  var cnId = item.id ? ('CN_' + String(item.id).replace(/^PR_/i, '')) : ('CN_' + Date.now());
+  records.unshift(Object.assign({}, item, {
+    id: cnId,
+    estatus: 'cliente_nuevo',
+    negocio: newCli.nombre,
+    numero: newCli.num,
+    updatedAt: Date.now()
   }));
   saveLocal();
   saveParallelSheetsLocal();
 
-  if(FB){
-    var cnId=item.id?('CN_'+String(item.id).replace(/^PR_/i,'')):('CN_'+Date.now());
-    try{
-      await FB.collection('clientes_nuevos').doc(cnId).set(Object.assign({},newCli,{
-        id:cnId,
-        tipo:'cliente_nuevo',
-        estatus:'Cliente Nuevo',
-        updatedAt:Date.now()
-      }),{merge:true});
-    }catch(e){}
-    try{
-      await FB.doc('hojas_prospeccion/clientes_nuevos').set({hoja:'Clientes Nuevos',rows:clientesNuevosSheet,updatedAt:Date.now()},{merge:true});
-    }catch(e){}
-  }
+  await writeWithOfflineQueue({
+    kind: 'setDoc',
+    path: 'clientes_nuevos/' + cnId,
+    data: Object.assign({}, newCli, {id: cnId, tipo: 'cliente_nuevo', estatus: 'Cliente Nuevo', updatedAt: Date.now()}),
+    merge: true,
+    dedupeKey: 'cn_' + cnId
+  });
+  await writeWithOfflineQueue({
+    kind: 'setDoc',
+    path: 'hojas_prospeccion/clientes_nuevos',
+    data: {hoja: 'Clientes Nuevos', rows: clientesNuevosSheet, updatedAt: Date.now()},
+    merge: true,
+    dedupeKey: 'hoja_cn'
+  });
 
-  PC_STATE.editingKey=null;
-  await refreshPCViewer(true);
-  showToast('"'+(newCli.nombre||'Registro')+'" agregado como Cliente Nuevo (Ruta '+newCli.ruta+')');
+  PC_STATE.editingKey = null;
+  await refreshPCViewer(false);
+  showToast('"' + (newCli.nombre || 'Registro') + '" agregado como Cliente Nuevo');
 }
 
 function renderPCViewer(){
-  var cntN=$('pcCntNuevos'),cntP=$('pcCntProsp');
-  if(cntN)cntN.textContent=PC_STATE.nuevos.length;
-  if(cntP)cntP.textContent=PC_STATE.prospectos.length;
+  var cntN = $('pcCntNuevos'), cntP = $('pcCntProsp');
+  if(cntN) cntN.textContent = PC_STATE.nuevos.length;
+  if(cntP) cntP.textContent = PC_STATE.prospectos.length;
 
-  var isN=PC_STATE.tab==='nuevos';
-  if($('pcTabNuevos'))$('pcTabNuevos').setAttribute('aria-pressed',isN);
-  if($('pcTabProsp'))$('pcTabProsp').setAttribute('aria-pressed',!isN);
+  var isN = PC_STATE.tab === 'nuevos';
+  if($('pcTabNuevos')) $('pcTabNuevos').setAttribute('aria-pressed', isN);
+  if($('pcTabProsp')) $('pcTabProsp').setAttribute('aria-pressed', !isN);
 
-  var src=isN?PC_STATE.nuevos:PC_STATE.prospectos;
-  var q=normStr(PC_STATE.q).toLowerCase();
-  var rf=PC_STATE.ruta;
+  var src = isN ? PC_STATE.nuevos : PC_STATE.prospectos;
+  var q = normStr(PC_STATE.q).toLowerCase();
+  var rf = PC_STATE.ruta;
 
-  var filtered=src.filter(function(item){
-    if(rf&&rf!=='ALL'&&String(item.ruta)!==String(rf))return false;
-    if(!q)return true;
-    var hay=[
-      item.nombre,item.calle,item.num,item.colonia,item.contacto,
-      item.telefono,item.giro,item.vendedor,item.estatus,item.notas
-    ].join(' ').toLowerCase();
-    return hay.indexOf(q)>=0;
+  var filtered = src.filter(function(item){
+    if(rf && rf !== 'ALL' && String(item.ruta) !== String(rf)) return false;
+    if(!q) return true;
+    var hay = [item.nombre, item.calle, item.num, item.colonia, item.contacto, item.telefono, item.giro, item.vendedor, item.estatus, item.notas].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
   });
 
-  var sumEl=$('pcSummaryLine');
+  var sumEl = $('pcSummaryLine');
   if(sumEl){
-    sumEl.textContent='Mostrando '+filtered.length+' de '+src.length+(isN?' cliente(s) nuevo(s)':' prospecto(s)')+(rf!=='ALL'?' en Ruta '+rf:'')+'.';
+    sumEl.textContent = 'Mostrando ' + filtered.length + ' de ' + src.length + (isN ? ' cliente(s) nuevo(s)' : ' prospecto(s)') + (rf !== 'ALL' ? ' en Ruta ' + rf : '') + '.';
   }
 
-  var lv=$('pcListView');
-  if(!lv)return;
+  var lv = $('pcListView');
+  if(!lv) return;
   if(!filtered.length){
-    lv.innerHTML='<div class="small" style="padding:12px">No hay registros que coincidan con el filtro seleccionado.</div>';
+    lv.innerHTML = '<div class="small" style="padding:12px">No hay registros que coincidan con el filtro seleccionado.</div>';
     return;
   }
 
-  PC_STATE._shown=filtered;
+  PC_STATE._shown = filtered;
 
-  lv.innerHTML=filtered.map(function(it,idx){
-    var dir=[it.calle,it.num,it.colonia].filter(Boolean).join(' ');
-    var diasStr=Array.isArray(it.dias)&&it.dias.length?'Días: '+it.dias.join(', '):'';
-    var metaParts=[
+  lv.innerHTML = filtered.map(function(it, idx){
+    var dir = [it.calle, it.num, it.colonia].filter(Boolean).join(' ');
+    var diasStr = Array.isArray(it.dias) && it.dias.length ? 'Días: ' + it.dias.join(', ') : '';
+    var metaParts = [
       dir,
-      it.contacto?('Contacto: '+it.contacto):'',
-      it.telefono?('Tel: '+it.telefono):'',
-      it.giro?('Giro: '+it.giro):'',
+      it.contacto ? ('Contacto: ' + it.contacto) : '',
+      it.telefono ? ('Tel: ' + it.telefono) : '',
+      it.giro ? ('Giro: ' + it.giro) : '',
       diasStr,
-      it.fechaAlta?('Alta: '+it.fechaAlta):'',
-      it.notas?('Obs: '+it.notas):''
+      it.fechaAlta ? ('Alta: ' + it.fechaAlta) : '',
+      it.notas ? ('Obs: ' + it.notas) : ''
     ].filter(Boolean);
 
-    var rKey=pcRecordKey(it,isN);
-    var isEditing=PC_STATE.editingKey===rKey;
-    var rutaOpts=RUTAS_PERMITIDAS.map(function(r){
-      return '<option value="'+r+'"'+(String(it.ruta)===String(r)?' selected':'')+'>Ruta '+r+'</option>';
+    var rKey = pcRecordKey(it, isN);
+    var isEditing = PC_STATE.editingKey === rKey;
+    var rutaOpts = RUTAS_PERMITIDAS.map(function(r){
+      return '<option value="' + r + '"' + (String(it.ruta) === String(r) ? ' selected' : '') + '>Ruta ' + r + '</option>';
     }).join('');
-    var diasVal=Array.isArray(it.dias)?it.dias.join(', '):'';
+    var diasVal = Array.isArray(it.dias) ? it.dias.join(', ') : '';
 
-    var editFormHtml='';
+    var editFormHtml = '';
     if(isEditing){
-      editFormHtml='<div class="pc-edit-box">'
-        +'<div class="pc-edit-grid">'
-        +'<input type="text" data-ef="nombre" value="'+esc(it.nombre)+'" placeholder="Nombre comercial">'
-        +'<select data-ef="ruta">'+rutaOpts+'</select>'
-        +'<input type="text" data-ef="calle" value="'+esc(it.calle||'')+'" placeholder="Calle">'
-        +'<input type="text" data-ef="num" value="'+esc(it.num||'')+'" placeholder="Número">'
-        +'<input type="text" data-ef="colonia" value="'+esc(it.colonia||'')+'" placeholder="Colonia">'
-        +'<input type="text" data-ef="cp" value="'+esc(it.cp||'')+'" placeholder="C.P.">'
-        +'<input type="text" data-ef="contacto" value="'+esc(it.contacto||'')+'" placeholder="Contacto">'
-        +'<input type="text" data-ef="telefono" value="'+esc(it.telefono||'')+'" placeholder="Teléfono">'
-        +'<input type="text" data-ef="dias" value="'+esc(diasVal)+'" placeholder="Días (Lu, Ma, Mi...)">'
-        +'<input type="text" data-ef="notas" value="'+esc(it.notas||'')+'" placeholder="Observaciones">'
-        +'</div>'
-        +'<div class="pc-edit-btns">'
-        +'<button type="button" class="mini-lnk ok" data-pcact="save" data-pidx="'+idx+'">✓ Guardar</button>'
-        +'<button type="button" class="mini-lnk" data-pcact="cancel">Cancelar</button>'
-        +'</div>'
-        +'</div>';
+      editFormHtml = '<div class="pc-edit-box">'
+        + '<div class="pc-edit-grid">'
+        + '<input type="text" data-ef="nombre" value="' + esc(it.nombre) + '">'
+        + '<select data-ef="ruta">' + rutaOpts + '</select>'
+        + '<input type="text" data-ef="calle" value="' + esc(it.calle || '') + '">'
+        + '<input type="text" data-ef="num" value="' + esc(it.num || '') + '">'
+        + '<input type="text" data-ef="colonia" value="' + esc(it.colonia || '') + '">'
+        + '<input type="text" data-ef="cp" value="' + esc(it.cp || '') + '">'
+        + '<input type="text" data-ef="contacto" value="' + esc(it.contacto || '') + '">'
+        + '<input type="text" data-ef="telefono" value="' + esc(it.telefono || '') + '">'
+        + '<input type="text" data-ef="dias" value="' + esc(diasVal) + '">'
+        + '<input type="text" data-ef="notas" value="' + esc(it.notas || '') + '">'
+        + '</div>'
+        + '<div class="pc-edit-btns">'
+        + '<button type="button" class="mini-lnk ok" data-pcact="save" data-pidx="' + idx + '">✓ Guardar</button>'
+        + '<button type="button" class="mini-lnk" data-pcact="cancel">Cancelar</button>'
+        + '</div>'
+        + '</div>';
     }
 
-    var addClientBtn=!isN
-      ?'<button type="button" class="mini-lnk ok" data-pcact="addcli" data-pidx="'+idx+'">+ Cliente nuevo</button>'
-      :'';
+    var addClientBtn = !isN ? '<button type="button" class="mini-lnk ok" data-pcact="addcli" data-pidx="' + idx + '">+ Cliente nuevo</button>' : '';
+    var thumbHtml = it.fachadaFoto
+      ? '<button type="button" class="pc-thumb-wrap" data-pcact="zoom" data-pidx="' + idx + '" title="Ampliar fotografía de fachada" aria-label="Ampliar fotografía de fachada de ' + esc(it.nombre) + '">'
+          + '<img class="pc-thumb" src="' + it.fachadaFoto + '" alt="Fachada ' + esc(it.nombre) + '">'
+          + '<span class="pc-thumb-zoom">🔍</span>'
+        + '</button>'
+      : '';
 
     return '<div class="pc-item">'
-      +'<div style="min-width:0;flex:1">'
-      +'<div class="pc-item-top">'
-      +'<div class="pc-title">'+esc(it.nombre)+'</div>'
-      +'<span class="pc-badge">Ruta '+esc(it.ruta)+'</span>'
-      +'</div>'
-      +'<div class="pc-meta">'+esc(metaParts.join(' · ')||'Sin detalle adicional')+'</div>'
-      +'<div class="pc-item-acts">'
-      +'<button type="button" class="mini-lnk" data-pcact="edit" data-pidx="'+idx+'">Editar</button>'
-      +addClientBtn
-      +'<button type="button" class="mini-lnk del" data-pcact="del" data-pidx="'+idx+'">Eliminar</button>'
-      +'</div>'
-      +editFormHtml
-      +'</div>'
-      +'</div>';
+      + thumbHtml
+      + '<div style="min-width:0;flex:1">'
+      + '<div class="pc-item-top">'
+      + '<div class="pc-title">' + esc(it.nombre) + '</div>'
+      + '<span class="pc-badge">Ruta ' + esc(it.ruta) + '</span>'
+      + '</div>'
+      + '<div class="pc-meta">' + esc(metaParts.join(' · ') || 'Sin detalle adicional') + '</div>'
+      + '<div class="pc-item-acts">'
+      + '<button type="button" class="mini-lnk" data-pcact="edit" data-pidx="' + idx + '">Editar</button>'
+      + addClientBtn
+      + '<button type="button" class="mini-lnk del" data-pcact="del" data-pidx="' + idx + '">Eliminar</button>'
+      + '</div>'
+      + editFormHtml
+      + '</div>'
+      + '</div>';
   }).join('');
 }
 
-$('pcListView').onclick=async function(e){
-  var btn=e.target.closest('[data-pcact]');
-  if(!btn)return;
-  var act=btn.dataset.pcact;
-  var idx=parseInt(btn.dataset.pidx,10);
-  var listType=PC_STATE.tab;
-  var item=(PC_STATE._shown&&PC_STATE._shown[idx])||null;
+$('pcListView').onclick = async function(e){
+  var btn = e.target.closest('[data-pcact]');
+  if(!btn) return;
+  var act = btn.dataset.pcact;
+  var idx = parseInt(btn.dataset.pidx, 10);
+  var listType = PC_STATE.tab;
+  var item = (PC_STATE._shown && PC_STATE._shown[idx]) || null;
 
-  if(act==='edit'&&item){
-    PC_STATE.editingKey=pcRecordKey(item,listType==='nuevos');
+  if(act === 'zoom' && item && item.fachadaFoto){
+    openFachadaModal(item.fachadaFoto, 'Fachada · ' + (item.nombre || 'Registro'));
+    return;
+  }
+  if(act === 'edit' && item){
+    PC_STATE.editingKey = pcRecordKey(item, listType === 'nuevos');
     renderPCViewer();
     return;
   }
-
-  if(act==='cancel'){
-    PC_STATE.editingKey=null;
+  if(act === 'cancel'){
+    PC_STATE.editingKey = null;
     renderPCViewer();
     return;
   }
-
-  if(act==='save'&&item){
-    var box=btn.closest('.pc-edit-box');
-    if(!box)return;
-    var valOf=function(k){var el=box.querySelector('[data-ef="'+k+'"]');return el?normStr(el.value):''};
-    var nuevoNombre=valOf('nombre');
-    if(!nuevoNombre){showToast('El nombre comercial no puede quedar vacío');return}
-    var updated=Object.assign({},item,{
-      nombre:nuevoNombre,
-      ruta:valOf('ruta')||item.ruta||'1',
-      calle:valOf('calle'),
-      num:valOf('num'),
-      colonia:valOf('colonia'),
-      cp:valOf('cp'),
-      contacto:valOf('contacto'),
-      telefono:valOf('telefono'),
-      dias:parseDiasField(valOf('dias')),
-      notas:valOf('notas')
+  if(act === 'save' && item){
+    var box = btn.closest('.pc-edit-box');
+    if(!box) return;
+    var valOf = function(k){ var el = box.querySelector('[data-ef="' + k + '"]'); return el ? normStr(el.value) : ''; };
+    var nuevoNombre = valOf('nombre');
+    if(!nuevoNombre){ showToast('El nombre comercial no puede quedar vacío'); return; }
+    var updated = Object.assign({}, item, {
+      nombre: nuevoNombre,
+      ruta: valOf('ruta') || item.ruta || '1',
+      calle: valOf('calle'),
+      num: valOf('num'),
+      colonia: valOf('colonia'),
+      cp: valOf('cp'),
+      contacto: valOf('contacto'),
+      telefono: valOf('telefono'),
+      dias: parseDiasField(valOf('dias')),
+      notas: valOf('notas')
     });
-    PC_STATE._targetItem=item;
-    PC_STATE.editingKey=null;
-    await persistProspOrNuevoChange(listType,updated,false);
-    PC_STATE._targetItem=null;
+    PC_STATE._targetItem = item;
+    PC_STATE.editingKey = null;
+    await persistProspOrNuevoChange(listType, updated, false);
+    PC_STATE._targetItem = null;
     await refreshPCViewer(false);
-    showToast('Registro "'+(updated.nombre)+'" actualizado');
+    showToast('Registro "' + updated.nombre + '" actualizado');
     return;
   }
-
-  if(act==='addcli'&&item){
+  if(act === 'addcli' && item){
     await promoteProspectoToClienteNuevo(item);
     return;
   }
-
-  if(act==='del'&&item){
-    if(!confirm('¿Eliminar "'+(item.nombre||'este registro')+'"?'))return;
-    PC_STATE._targetItem=item;
-    if(PC_STATE.editingKey===pcRecordKey(item,listType==='nuevos'))PC_STATE.editingKey=null;
-    await persistProspOrNuevoChange(listType,null,true);
-    PC_STATE._targetItem=null;
+  if(act === 'del' && item){
+    if(!confirm('¿Eliminar "' + (item.nombre || 'este registro') + '"?')) return;
+    PC_STATE._targetItem = item;
+    if(PC_STATE.editingKey === pcRecordKey(item, listType === 'nuevos')) PC_STATE.editingKey = null;
+    await persistProspOrNuevoChange(listType, null, true);
+    PC_STATE._targetItem = null;
     await refreshPCViewer(false);
-    showToast('Registro "'+(item.nombre||'')+'" eliminado');
+    showToast('Registro "' + (item.nombre || '') + '" eliminado');
   }
 };
 
-$('pcTabNuevos').onclick=function(){PC_STATE.tab='nuevos';PC_STATE.editingKey=null;renderPCViewer()};
-$('pcTabProsp').onclick=function(){PC_STATE.tab='prospectos';PC_STATE.editingKey=null;renderPCViewer()};
-$('pcRutaFilter').onchange=function(e){PC_STATE.ruta=e.target.value;renderPCViewer()};
-$('pcSearchInp').oninput=function(e){PC_STATE.q=e.target.value;renderPCViewer()};
-$('btnRefreshPC').onclick=function(){refreshPCViewer(true)};
+$('pcTabNuevos').onclick = function(){ PC_STATE.tab = 'nuevos'; PC_STATE.editingKey = null; renderPCViewer(); };
+$('pcTabProsp').onclick = function(){ PC_STATE.tab = 'prospectos'; PC_STATE.editingKey = null; renderPCViewer(); };
+$('pcRutaFilter').onchange = function(e){ PC_STATE.ruta = e.target.value; renderPCViewer(); };
+$('pcSearchInp').oninput = function(e){ PC_STATE.q = e.target.value; renderPCViewer(); };
+$('btnRefreshPC').onclick = function(){ refreshPCViewer(true); };
 
 function switchProspTab(which){
-  var isReg=which==='registros';
-  $('v-form').hidden=isReg;
-  $('v-registros').hidden=!isReg;
-  $('tabCaptura').setAttribute('aria-selected',!isReg);
-  $('tabRegistros').setAttribute('aria-selected',isReg);
-  window.scrollTo(0,0);
-  if(isReg)refreshPCViewer(true);
+  var isReg = which === 'registros';
+  $('v-form').hidden = isReg;
+  $('v-registros').hidden = !isReg;
+  $('tabCaptura').setAttribute('aria-selected', !isReg);
+  $('tabRegistros').setAttribute('aria-selected', isReg);
+  window.scrollTo(0, 0);
+  if(isReg) refreshPCViewer(true);
 }
-$('tabCaptura').onclick=function(){switchProspTab('form')};
-$('tabRegistros').onclick=function(){switchProspTab('registros')};
+$('tabCaptura').onclick = function(){ switchProspTab('form'); };
+$('tabRegistros').onclick = function(){ switchProspTab('registros'); };
 
-/* ==================== BOOT ==================== */
+window.addEventListener('online', function(){
+  updateSyncBadge();
+  flushSyncQueue(false);
+});
+window.addEventListener('offline', function(){
+  updateSyncBadge();
+  showToast('Modo sin conexión · Guardando localmente');
+});
+setInterval(function(){
+  if(navigator.onLine && getSyncQueue().length > 0){
+    flushSyncQueue(true);
+  }
+}, 15000);
+
 async function boot(){
   initRouteSelect();
   loadLocal();
@@ -1563,6 +1574,7 @@ async function boot(){
   if(appLogo){
     $('logo').innerHTML = '<img alt="Logo" src="' + appLogo + '">';
   }
+  updateSyncBadge();
   resetForm(true);
 
   if(!window.firebase || !FIREBASE_CONFIG.projectId){
@@ -1572,7 +1584,14 @@ async function boot(){
   try{
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     FB = firebase.firestore();
-    FB.collection('prospeccion').orderBy('updatedAt', 'desc').onSnapshot(function(snap){
+    try{
+      await FB.enablePersistence({synchronizeTabs: true});
+    }catch(pe){}
+
+    await flushSyncQueue(true);
+
+    FB.collection('prospeccion').orderBy('updatedAt', 'desc').onSnapshot({includeMetadataChanges: true}, function(snap){
+      if(getSyncQueue().length > 0) return;
       var list = [];
       snap.forEach(function(doc){
         var d = doc.data();
@@ -1582,12 +1601,13 @@ async function boot(){
         records = list;
         saveLocal();
       }
-      setSyncStatus('En línea', 'ok');
+      updateSyncBadge();
+      if(!$('v-registros').hidden) refreshPCViewer(false);
     }, function(){
-      setSyncStatus('Offline (Local)', 'bad');
+      updateSyncBadge();
     });
   }catch(e){
-    setSyncStatus('Offline (Local)', 'bad');
+    updateSyncBadge();
   }
 }
 
