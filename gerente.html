@@ -227,7 +227,7 @@ var DEF={name:'Mi Empresa',user:'equipo',logo:'',
  sku:{'2026-11-17':{t355:80,t600:321,t2l:173,yau:47,titan:23,tot:644,r:{"1":{"t355":15,"t600":43,"t2l":5,"yau":3,"titan":4,"tot":70},"4":{"t355":9,"t600":32,"t2l":49,"yau":18,"titan":0,"tot":108},"5":{"t355":5,"t600":52,"t2l":12,"yau":20,"titan":2,"tot":91},"6":{"t355":20,"t600":47,"t2l":20,"yau":0,"titan":1,"tot":88},"7":{"t355":5,"t600":45,"t2l":19,"yau":0,"titan":2,"tot":71},"10":{"t355":9,"t600":65,"t2l":56,"yau":5,"titan":7,"tot":142},"11":{"t355":13,"t600":32,"t2l":11,"yau":0,"titan":5,"tot":61},"13":{"t355":0,"t600":0,"t2l":0,"yau":0,"titan":0,"tot":0},"14":{"t355":4,"t600":5,"t2l":1,"yau":1,"titan":2,"tot":13},"15":{"t355":0,"t600":0,"t2l":0,"yau":0,"titan":0,"tot":0}}}},
  clients:[]};
 var FB=null;
-var S={name:'Mi Empresa',user:'equipo',logo:'',metas:{},sales:{},sku:{},off:[],clients:[]};
+var S={name:'Mi Empresa',user:'equipo',logo:'',metas:{},dailyMetas:{},sales:{},sku:{},off:[],clients:[]};
 var cl=function(o){try{return JSON.parse(JSON.stringify(o))}catch(e){return {}}};
 function isAllowedRoute(r){return RUTAS_PERMITIDAS.indexOf(String(r))>=0}
 
@@ -290,11 +290,12 @@ function saveLocal(){
     localStorage.setItem(KEY,JSON.stringify({
       name:S.name,user:S.user,logo:S.logo,
       metas:S.metas,sales:S.sales,sku:S.sku,off:S.off,
+      dailyMetas:(S.dailyMetas&&Object.keys(S.dailyMetas).length)?S.dailyMetas:(prev.dailyMetas||{}),
       clients:prev.clients||S.clients||[]
     }));
   }catch(e){}
 }
-function applyCfg(d){if(!d)return;S.name=d.name||S.name;S.user=d.user||S.user;S.logo=d.logo||'';S.metas=sanitizeMetas(d.metas||{});S.off=Array.isArray(d.off)?cl(d.off):[];saveLocal()}
+function applyCfg(d){if(!d)return;S.name=d.name||S.name;S.user=d.user||S.user;S.logo=d.logo||'';S.metas=sanitizeMetas(d.metas||{});if(d.dailyMetas&&typeof d.dailyMetas==='object')S.dailyMetas=d.dailyMetas;S.off=Array.isArray(d.off)?cl(d.off):[];saveLocal()}
 function applySales(d){S.sales=d?sanitizeSales(d.sales||{}):{};saveLocal();if(!$('v-cmp').hidden)cmpRender()}
 function applySku(d){S.sku=d?sanitizeSku(d.sku||{}):{};saveLocal()}
 
