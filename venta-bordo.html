@@ -277,7 +277,7 @@ var P = {
 
 var cart = {};
 var selectedClient = null; // null = Venta Mostrador o {key, nombre, calle, num, colonia, ruta}
-var handoffReturnUrl = 'terminal-v14.html#clientes';
+var handoffReturnUrl = 'terminal.html#clientes';
 var fromTerminalHandoff = false;
 var payMethod = 'Efectivo';
 var noCompraReason = '';
@@ -328,8 +328,95 @@ function getDayRouteData(){
   return P.days[dk][P.ruta];
 }
 
+/* ==================== COLA OFFLINE (misma cola que terminal.html / prospeccion.html) ==================== */
+var SYNC_QUEUE_KEY = 'offline-sync-queue-v1';
+var SYNC_TIMEOUT_MS = 15000;
+var flushingQueue = false;
+
+function getSyncQueue(){
+  try{
+    var q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
+    return Array.isArray(q) ? q : [];
+  }catch(e){ return []; }
+}
+function saveSyncQueue(q){
+  try{ localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q)); }catch(e){}
+  updateSyncBadge();
+}
+function enqueueSyncTask(task){
+  var q = getSyncQueue();
+  task.opId = task.opId || ('OP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+  task.createdAt = Date.now();
+  if(task.dedupeKey){
+    q = q.filter(function(it){ return it.dedupeKey !== task.dedupeKey; });
+  }
+  q.push(task);
+  saveSyncQueue(q);
+}
+function removeSyncTask(opId){
+  /* relee la cola actual: no pisa tareas que se encolaron mientras se sincronizaba */
+  saveSyncQueue(getSyncQueue().filter(function(it){ return it.opId !== opId; }));
+}
+function updateSyncBadge(){
+  var n = getSyncQueue().length;
+  var online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if(n > 0) setSyncStatus('bad', (online ? 'Pendiente ' : 'Offline · ') + n);
+  else if(!online) setSyncStatus('bad', 'Offline (Local)');
+  else if(FB_READY) setSyncStatus('ok', 'En línea');
+}
+async function executeSyncTask(task){
+  if(!FB_DB) throw new Error('Firestore no inicializado');
+  var p;
+  if(task.kind === 'setDoc') p = FB_DB.doc(task.path).set(task.data, {merge: task.merge !== false});
+  else if(task.kind === 'deleteDoc') p = FB_DB.doc(task.path).delete();
+  else return 'skip'; /* tareas de otros módulos (clientes, etc.): las procesa terminal/prospeccion */
+  await Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, SYNC_TIMEOUT_MS); })]);
+  return 'ok';
+}
+async function flushSyncQueue(){
+  if(flushingQueue || !FB_READY || !FB_DB){ updateSyncBadge(); return; }
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){ updateSyncBadge(); return; }
+  var pending = getSyncQueue();
+  if(!pending.length){ updateSyncBadge(); return; }
+  flushingQueue = true;
+  try{
+    for(var i = 0; i < pending.length; i++){
+      try{
+        var r = await executeSyncTask(pending[i]);
+        if(r === 'ok') removeSyncTask(pending[i].opId);
+      }catch(e){ /* se queda en cola y se reintenta; una tarea fallida no bloquea a las demás */ }
+    }
+  }finally{
+    flushingQueue = false;
+    updateSyncBadge();
+  }
+}
+
+function queueDayRouteSync(dk, ruta, dr){
+  enqueueSyncTask({
+    kind: 'setDoc',
+    path: 'bordo_days/' + dk + '_R' + ruta,
+    data: {
+      date: dk,
+      ruta: String(ruta),
+      load: dr.load || {},
+      sales: dr.sales || [],
+      closed: !!dr.closed,
+      arqueo: dr.arqueo || '',
+      updatedAt: Number(dr.updatedAt) || Date.now()
+    },
+    merge: true,
+    dedupeKey: 'bordo_day_' + dk + '_R' + ruta   /* misma llave que usa terminal.html */
+  });
+}
+
 function savePosState(opts){
   opts = opts || {};
+  var dkNow = todayKey();
+  /* sella la versión local ANTES de guardar: terminal y el listener comparan updatedAt */
+  if(!opts.skipCloud && !opts.catalogOnly){
+    getDayRouteData().updatedAt = Date.now();
+  }
   try{
     localStorage.setItem(POS_KEY, JSON.stringify({
       ruta: P.ruta,
@@ -341,9 +428,22 @@ function savePosState(opts){
   }catch(e){
     alert('No se pudo guardar en memoria local (espacio lleno). Intenta con imágenes más ligeras.');
   }
-  if(!opts.skipCloud && FB_READY && FB_DB){
-    syncPosToCloud(opts);
+  if(opts.skipCloud) return;
+
+  /* Se encola SIEMPRE (síncrono, queda en localStorage antes de cualquier redirección) y luego se intenta enviar */
+  if(opts.catalogOnly || opts.all){
+    enqueueSyncTask({
+      kind: 'setDoc',
+      path: 'bordo/catalog',
+      data: {catalog: P.catalog, prices: P.prices, images: P.images, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'bordo_catalog'
+    });
   }
+  if(!opts.catalogOnly || opts.all){
+    queueDayRouteSync(dkNow, P.ruta, getDayRouteData());
+  }
+  flushSyncQueue();
 }
 
 function setSyncStatus(state, label){
@@ -353,37 +453,12 @@ function setSyncStatus(state, label){
   b.className = 'sync' + (state ? ' ' + state : '');
 }
 
-async function syncPosToCloud(opts){
-  if(!FB_READY || !FB_DB) return;
-  try{
-    setSyncStatus('', 'Sincronizando...');
-    var tasks = [];
-    if(opts.catalogOnly || opts.all){
-      tasks.push(FB_DB.doc('bordo/catalog').set({
-        catalog: P.catalog,
-        prices: P.prices,
-        images: P.images,
-        updatedAt: Date.now()
-      }, {merge: true}));
-    }
-    if(!opts.catalogOnly || opts.all){
-      var dk = todayKey();
-      var dr = getDayRouteData();
-      tasks.push(FB_DB.doc('bordo_days/' + dk + '_R' + P.ruta).set({
-        date: dk,
-        ruta: P.ruta,
-        load: dr.load,
-        sales: dr.sales,
-        closed: !!dr.closed,
-        arqueo: dr.arqueo || '',
-        updatedAt: Date.now()
-      }, {merge: true}));
-    }
-    await Promise.all(tasks);
-    setSyncStatus('ok', 'En línea');
-  }catch(err){
-    setSyncStatus('bad', 'Sin red');
-  }
+/* Espera (máx. ~1.5 s) a que se envíe lo pendiente antes de salir; si no alcanza, queda en cola y terminal.html lo envía al abrir */
+function goAfterSync(url){
+  var gone = false;
+  function go(){ if(gone) return; gone = true; window.location.href = url; }
+  setTimeout(go, 1500);
+  flushSyncQueue().then(function(){ setTimeout(go, 150); }, go);
 }
 
 /* Sincroniza también el estatus de visita con terminal.html */
@@ -397,11 +472,16 @@ function syncVisitToTerminal(cKey, status){
     tr.visits[dk][cKey] = status; // 'venta' o 'sin'
     localStorage.setItem(TERM_KEY, JSON.stringify(tr));
   }catch(e){}
-  if(FB_READY && FB_DB){
-    var patch = {};
-    patch[cKey] = status;
-    FB_DB.doc('terminal_visits/' + dk).set({visits: patch, updatedAt: Date.now()}, {merge: true}).catch(function(){});
-  }
+  var patch = {};
+  patch[cKey] = status;
+  enqueueSyncTask({
+    kind: 'setDoc',
+    path: 'terminal_visits/' + dk,
+    data: {visits: patch, updatedAt: Date.now()},
+    merge: true,
+    dedupeKey: 'visit_' + dk + '_' + cKey
+  });
+  flushSyncQueue();
 }
 
 function loadAllStorage(){
@@ -449,7 +529,7 @@ function loadAllStorage(){
         colonia: ho.colonia || '',
         ruta: ho.ruta || P.ruta
       };
-      handoffReturnUrl = ho.returnUrl || 'terminal-v14.html#clientes';
+      handoffReturnUrl = ho.returnUrl || 'terminal.html#clientes';
       fromTerminalHandoff = true;
     }
   }catch(e){}
@@ -706,9 +786,7 @@ $('btnSaveSale').onclick = function(){
     try{ localStorage.removeItem('venta-bordo-handoff'); }catch(err){}
     var retUrl = handoffReturnUrl || 'terminal.html#clientes';
     fromTerminalHandoff = false;
-    setTimeout(function(){
-      window.location.href = retUrl;
-    }, 350);
+    goAfterSync(retUrl);
   }
 };
 
@@ -765,11 +843,9 @@ $('btnSaveNoCompra').onclick = function(){
   renderAll();
   showToast('Visita sin compra registrada');
   try{ localStorage.removeItem('venta-bordo-handoff'); }catch(err){}
-  var retUrl = handoffReturnUrl || 'terminal-v14.html#clientes';
+  var retUrl = handoffReturnUrl || 'terminal.html#clientes';
   fromTerminalHandoff = false;
-  setTimeout(function(){
-    window.location.href = retUrl;
-  }, 350);
+  goAfterSync(retUrl);
 };
 
 function subscribeDayRouteCloud(){
@@ -780,12 +856,23 @@ function subscribeDayRouteCloud(){
   unsubDayDoc = FB_DB.doc('bordo_days/' + dk + '_R' + rutaAct).onSnapshot(function(sn){
     if(!sn.exists) return;
     var d = sn.data() || {};
+    var localDay = P.days[dk] && P.days[dk][rutaAct];
+    var dedupe = 'bordo_day_' + dk + '_R' + rutaAct;
+    var hasPending = getSyncQueue().some(function(op){ return op.dedupeKey === dedupe; });
+    var localTs = localDay ? (Number(localDay.updatedAt) || 0) : 0;
+    var cloudTs = Number(d.updatedAt) || 0;
+    if(hasPending || localTs > cloudTs){
+      /* Lo local es más nuevo (o está en cola): NO se sobrescribe con la nube. Si la nube quedó atrasada, se repone. */
+      if(!hasPending && localDay){ queueDayRouteSync(dk, rutaAct, localDay); flushSyncQueue(); }
+      return;
+    }
     if(!P.days[dk]) P.days[dk] = {};
     P.days[dk][rutaAct] = {
       load: d.load || {},
       sales: Array.isArray(d.sales) ? d.sales : [],
       closed: !!d.closed,
-      arqueo: d.arqueo != null ? String(d.arqueo) : ''
+      arqueo: d.arqueo != null ? String(d.arqueo) : '',
+      updatedAt: cloudTs
     };
     savePosState({skipCloud: true});
     if(P.ruta === rutaAct) renderAll();
@@ -796,6 +883,10 @@ function subscribeDayRouteCloud(){
 async function boot(){
   loadAllStorage();
   renderAll();
+  updateSyncBadge();
+  window.addEventListener('online', function(){ flushSyncQueue(); });
+  window.addEventListener('offline', updateSyncBadge);
+  setInterval(function(){ if(getSyncQueue().length) flushSyncQueue(); }, 30000);
 
   if(!window.firebase || typeof FIREBASE_CONFIG === 'undefined' || !FIREBASE_CONFIG.projectId){
     setSyncStatus('bad', 'Sin Firebase');
@@ -805,6 +896,7 @@ async function boot(){
     if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
     FB_DB = firebase.firestore();
     FB_READY = true;
+    try{ await FB_DB.enablePersistence({synchronizeTabs: true}); }catch(pe){}
     setSyncStatus('', 'Conectando...');
 
     // 1. Escuchar configuración general compartida (nombre/logo de la empresa)
@@ -823,7 +915,7 @@ async function boot(){
         S.clients = sn.data().clients;
         renderHeader();
       }
-      setSyncStatus('ok', 'En línea');
+      updateSyncBadge();
     }, function(){
       setSyncStatus('bad', 'Modo Local');
     });
@@ -845,6 +937,7 @@ async function boot(){
 
     // 4. Escuchar operaciones, carga a bordo y corte del día por ruta
     subscribeDayRouteCloud();
+    flushSyncQueue();
   }catch(e){
     FB_READY = false;
     setSyncStatus('bad', 'Modo Local');
