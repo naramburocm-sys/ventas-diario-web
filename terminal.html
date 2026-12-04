@@ -1810,7 +1810,9 @@ function renderCorteTab(){
   }).join('');
 }
 
+var prevTerminalTab = null;   /* pestaña desde la que se llegó a la actual */
 function switchTerminalTab(tabName){
+  if(T.tab && T.tab !== tabName) prevTerminalTab = T.tab;
   T.tab = tabName;
   $('v-venta').hidden = tabName !== 'venta';
   $('v-clientes').hidden = tabName !== 'clientes';
@@ -2408,67 +2410,252 @@ $('mRuta').onchange = function(){
   $('fRutaLbl').textContent = this.value;
 };
 
-async function reverseGeocodeFill(lat, lon){
-  var stEl = $('geoCaptureStatus');
-  if(typeof navigator !== 'undefined' && navigator.onLine === false){
-    stEl.textContent = '✅ GPS guardado offline (completa calle/CP si falta)';
-    return;
-  }
-  stEl.textContent = '⏳ Extrayendo calle, número, colonia y CP...';
+/* ==================== CAPTURA AUTOMÁTICA DE DOMICILIO (GPS + OpenStreetMap) ====================
+   Obtiene el mejor GPS posible, y con ese punto busca calle, número, colonia, C.P. y localidad en Nominatim y Overpass
+   (datos de OpenStreetMap). Solo acepta un número si el domicilio encontrado está cerca del punto, y nunca pisa lo que
+   el usuario ya escribió a mano mientras se hacía la búsqueda. */
+var geoReqId = 0;
+var GEO_FIELDS = ['mCalle', 'mNumero', 'mColonia', 'mCp', 'mLocalidad'];
+var GEO_NUM_MAX_DIST_M = 35;   /* el número se acepta solo si el domicilio encontrado está a ≤ 35 m del punto */
+var GEO_NUM_MAX_ACC_M = 50;    /* y si el GPS tiene precisión ≤ 50 m (si no, podría ser el del vecino) */
+
+function resetGeoManualFlags(keepClass){
+  GEO_FIELDS.forEach(function(id){
+    var el = $(id);
+    if(!el) return;
+    delete el.dataset.manual;
+    if(!keepClass) el.classList.remove('auto-filled');
+  });
+}
+GEO_FIELDS.forEach(function(id){
+  var el = $(id);
+  if(el) el.addEventListener('input', function(){ this.dataset.manual = '1'; this.classList.remove('auto-filled'); });
+});
+
+function geoDistM(la1, lo1, la2, lo2){
+  var p = Math.PI / 180, dLa = (la2 - la1) * p, dLo = (lo2 - lo1) * p;
+  var x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(la1 * p) * Math.cos(la2 * p) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+  return 2 * 6371000 * Math.asin(Math.sqrt(x));
+}
+function geoNorm(s){
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ')
+    .replace(/\b(calle|avenida|av|boulevard|blvd|calzada|calz|privada|priv|andador|prolongacion|prol)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function geoValidCp(v){ var m = String(v || '').match(/\b(\d{5})\b/); return m ? m[1] : ''; }
+function geoByDist(a, b){ return a.dist - b.dist; }
+
+async function geoFetchJson(url, init, ms){
+  var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  var timer = setTimeout(function(){ if(ctl) ctl.abort(); }, ms || 9000);
   try{
-    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon) + '&addressdetails=1';
-    var res = await fetch(url, {headers: {'Accept-Language': 'es'}});
+    var o = Object.assign({}, init || {});
+    if(ctl) o.signal = ctl.signal;
+    var res = await fetch(url, o);
     if(!res.ok) throw new Error('HTTP ' + res.status);
-    var data = await res.json();
-    var a = data && data.address ? data.address : {};
-    var road = a.road || a.pedestrian || a.footway || a.street || a.avenue || '';
-    var house = a.house_number || '';
-    var suburb = a.neighbourhood || a.suburb || a.residential || a.quarter || a.city_district || '';
-    var postcode = a.postcode || '';
-    var city = a.city || a.town || a.village || a.municipality || '';
-
-    if(road){ $('mCalle').value = road; $('mCalle').classList.add('auto-filled'); }
-    if(house){ $('mNumero').value = house; $('mNumero').classList.add('auto-filled'); }
-    if(suburb){ $('mColonia').value = suburb; $('mColonia').classList.add('auto-filled'); }
-    if(postcode){ $('mCp').value = postcode; $('mCp').classList.add('auto-filled'); }
-    if(city && !$('mLocalidad').value){ $('mLocalidad').value = city; }
-
-    stEl.textContent = '✅ Ubicación y domicilio capturados automáticamente';
-  }catch(err){
-    stEl.textContent = '✅ Coordenadas GPS capturadas (completa calle/CP si falta)';
-  }
+    return await res.json();
+  }finally{ clearTimeout(timer); }
 }
 
-function captureAutoGeoForForm(){
+async function geoNominatim(lat, lon){
+  var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=es&lat='
+    + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon);
+  var data = await geoFetchJson(url, null, 9000);
+  var a = (data && data.address) || {};
+  return {
+    calle: a.road || a.pedestrian || a.footway || a.street || a.avenue || a.path || '',
+    house: a.house_number || '',
+    colonia: a.neighbourhood || a.suburb || a.residential || a.quarter || a.city_district || '',
+    cp: geoValidCp(a.postcode),
+    localidad: a.city || a.town || a.village || a.hamlet || a.municipality || a.county || '',
+    objDist: (data && data.lat != null && data.lon != null) ? geoDistM(lat, lon, Number(data.lat), Number(data.lon)) : null
+  };
+}
+
+async function geoOverpass(lat, lon){
+  var q = '[out:json][timeout:12];is_in(' + lat + ',' + lon + ')->.a;('
+    + 'rel(pivot.a)["boundary"="postal_code"];'
+    + 'nwr(around:40,' + lat + ',' + lon + ')["addr:housenumber"];'
+    + 'nwr(around:150,' + lat + ',' + lon + ')["addr:postcode"];'
+    + ');out tags center 80;';
+  var data = await geoFetchJson('https://overpass-api.de/api/interpreter', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: 'data=' + encodeURIComponent(q)
+  }, 13000);
+  var out = {boundaryCp: '', addrs: []};
+  ((data && data.elements) || []).forEach(function(e){
+    var t = e.tags || {};
+    if(e.type === 'relation' && t.boundary === 'postal_code'){
+      var cp = geoValidCp(t.postal_code || t.postcode || t.ref || t.name);
+      if(cp && !out.boundaryCp) out.boundaryCp = cp;
+      return;
+    }
+    var elat = e.lat != null ? e.lat : (e.center && e.center.lat);
+    var elon = e.lon != null ? e.lon : (e.center && e.center.lon);
+    if(elat == null || elon == null) return;
+    out.addrs.push({
+      num: t['addr:housenumber'] || '',
+      street: t['addr:street'] || '',
+      cp: geoValidCp(t['addr:postcode']),
+      dist: geoDistM(lat, lon, elat, elon)
+    });
+  });
+  return out;
+}
+
+/* Une las dos fuentes y decide qué valor es confiable (función pura) */
+function geoCompose(lat, lon, acc, nom, ovp){
+  nom = nom || {}; ovp = ovp || {};
+  var addrs = ovp.addrs || [];
+  var r = {calle: nom.calle || '', numero: '', colonia: nom.colonia || '', cp: '', cpSrc: '', cpWarn: false,
+           localidad: nom.localidad || '', numNote: ''};
+
+  if(!r.calle){
+    var nearSt = addrs.filter(function(a){ return a.street && a.dist <= 40; }).sort(geoByDist)[0];
+    if(nearSt) r.calle = nearSt.street;
+  }
+
+  var cands = [];
+  if(nom.house && nom.objDist != null && nom.objDist <= GEO_NUM_MAX_DIST_M) cands.push({v: nom.house, dist: nom.objDist});
+  var cn = geoNorm(r.calle);
+  addrs.forEach(function(a){
+    if(!a.num || a.dist > GEO_NUM_MAX_DIST_M) return;
+    if(!cn || !a.street || geoNorm(a.street) === cn) cands.push({v: a.num, dist: a.dist});
+  });
+  if(cands.length){
+    cands.sort(geoByDist);
+    if(acc != null && acc > GEO_NUM_MAX_ACC_M) r.numNote = 'la precisión del GPS es baja (±' + Math.round(acc) + ' m)';
+    else r.numero = cands[0].v;
+  }else{
+    r.numNote = 'no hay número registrado en el mapa cerca de este punto';
+  }
+
+  var cps = [];
+  if(ovp.boundaryCp) cps.push({v: ovp.boundaryCp, s: 'límite postal', strong: true});
+  if(nom.cp && nom.objDist != null && nom.objDist <= 35) cps.push({v: nom.cp, s: 'domicilio cercano', strong: true});
+  var n40 = addrs.filter(function(a){ return a.cp && a.dist <= 40; }).sort(geoByDist)[0];
+  if(n40) cps.push({v: n40.cp, s: 'domicilio cercano', strong: true});
+  if(nom.cp) cps.push({v: nom.cp, s: 'zona', strong: false});
+  var n150 = addrs.filter(function(a){ return a.cp; }).sort(geoByDist)[0];
+  if(n150) cps.push({v: n150.cp, s: 'zona', strong: false});
+  if(cps.length){
+    r.cp = cps[0].v; r.cpSrc = cps[0].s;
+    r.cpWarn = cps.some(function(x){ return x.strong && x.v !== r.cp; });
+  }
+  return r;
+}
+
+function geoApplyToForm(r){
+  var filled = [];
+  function put(id, val, label){
+    var el = $(id);
+    if(!el || el.dataset.manual === '1') return;
+    if(val){ el.value = val; el.classList.add('auto-filled'); filled.push(label); }
+    else if(el.classList.contains('auto-filled')){ el.value = ''; el.classList.remove('auto-filled'); }   /* dato de una captura anterior que ya no aplica */
+  }
+  put('mCalle', r.calle, 'calle');
+  put('mNumero', r.numero, 'número');
+  put('mColonia', r.colonia, 'colonia');
+  put('mCp', r.cp, 'C.P.');
+  var loc = $('mLocalidad');
+  if(r.localidad && loc && loc.dataset.manual !== '1'){ loc.value = r.localidad; loc.classList.add('auto-filled'); filled.push('localidad'); }
+  return filled;
+}
+
+function geoStatusText(r, acc, filled){
+  var t = filled.length ? '✅ Domicilio capturado' : '⚠️ No se encontró domicilio para este punto';
+  if(acc != null) t += ' (GPS ±' + Math.round(acc) + ' m)';
+  if(!r.numero) t += ' · Número: ' + (r.numNote || 'no encontrado') + ', captúralo';
+  if(!r.cp) t += ' · C.P. no encontrado';
+  else if(r.cpWarn) t += ' · ⚠️ Verifica el C.P. ' + r.cp + ' (las fuentes no coinciden)';
+  return t;
+}
+
+async function reverseGeocodeFill(lat, lon, acc, token){
   var stEl = $('geoCaptureStatus');
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){
+    stEl.textContent = '✅ GPS guardado offline (completa calle, número, colonia y C.P.)';
+    return;
+  }
+  stEl.textContent = '⏳ Buscando calle, número, colonia, C.P. y localidad...';
+  var nom = null, ovp = null;
+  await Promise.all([
+    geoNominatim(lat, lon).then(function(x){ nom = x; }, function(){ nom = null; }),
+    geoOverpass(lat, lon).then(function(x){ ovp = x; }, function(){ ovp = null; })
+  ]);
+  if(token !== geoReqId || $('cliModal').hidden) return;   /* el modal se cerró o hay una captura más nueva */
+  if(!nom && !ovp){
+    stEl.textContent = '✅ Coordenadas GPS capturadas (sin respuesta del servicio de mapas; completa el domicilio)';
+    return;
+  }
+  var r = geoCompose(lat, lon, acc, nom, ovp);
+  var filled = geoApplyToForm(r);
+  stEl.textContent = geoStatusText(r, acc, filled);
+}
+
+/* Espera hasta maxMs a que el GPS sea preciso (≤ goodAcc m) y devuelve la mejor lectura obtenida */
+function getBestPosition(maxMs, goodAcc, onProgress){
+  return new Promise(function(resolve, reject){
+    if(!navigator.geolocation){ reject(new Error('sin GPS')); return; }
+    var best = null, done = false, wid = null, timer = null;
+    function finish(err){
+      if(done) return;
+      done = true;
+      clearTimeout(timer);
+      if(wid != null) navigator.geolocation.clearWatch(wid);
+      if(best) resolve(best); else reject(err || new Error('sin lectura de GPS'));
+    }
+    timer = setTimeout(function(){ finish(); }, maxMs);
+    wid = navigator.geolocation.watchPosition(function(pos){
+      if(!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+      if(typeof onProgress === 'function') onProgress(best.coords.accuracy);
+      if(pos.coords.accuracy <= goodAcc) finish();
+    }, function(err){ finish(err); }, {enableHighAccuracy: true, maximumAge: 0, timeout: maxMs});
+  });
+}
+
+async function captureAutoGeoForForm(force){
+  var stEl = $('geoCaptureStatus');
+  var token = ++geoReqId;
+  if(force) resetGeoManualFlags(true);   /* el usuario pidió explícitamente capturar de nuevo */
   if(!navigator.geolocation){
     stEl.textContent = '⚠️ GPS no disponible en este dispositivo';
     return;
   }
   stEl.textContent = '⏳ Obteniendo coordenadas GPS...';
-  navigator.geolocation.getCurrentPosition(function(pos){
-    var lat = Number(pos.coords.latitude.toFixed(6));
-    var lon = Number(pos.coords.longitude.toFixed(6));
-    $('mLat').value = lat;
-    $('mLon').value = lon;
-    $('mLat').classList.add('auto-filled');
-    $('mLon').classList.add('auto-filled');
+  var pos = null;
+  try{
+    pos = await getBestPosition(12000, 25, function(a){
+      if(token === geoReqId) stEl.textContent = '⏳ Afinando GPS (±' + Math.round(a) + ' m)...';
+    });
+  }catch(e){ pos = null; }
+  if(token !== geoReqId) return;
+
+  var lat, lon, acc = null;
+  if(pos){
+    lat = Number(pos.coords.latitude.toFixed(6));
+    lon = Number(pos.coords.longitude.toFixed(6));
+    acc = pos.coords.accuracy;
     updateUserLocationLayer(lat, lon, false);
-    reverseGeocodeFill(lat, lon);
-  }, function(){
-    if(myPos){
-      var lat = Number(myPos.lat.toFixed(6));
-      var lon = Number(myPos.lon.toFixed(6));
-      $('mLat').value = lat;
-      $('mLon').value = lon;
-      reverseGeocodeFill(lat, lon);
-    }else{
-      stEl.textContent = '⚠️ No se pudo obtener el GPS. Revisa los permisos.';
-    }
-  }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 0});
+  }else if(myPos){
+    lat = Number(myPos.lat.toFixed(6));
+    lon = Number(myPos.lon.toFixed(6));
+  }else{
+    stEl.textContent = '⚠️ No se pudo obtener el GPS. Revisa los permisos.';
+    return;
+  }
+  $('mLat').value = lat;
+  $('mLon').value = lon;
+  $('mLat').classList.add('auto-filled');
+  $('mLon').classList.add('auto-filled');
+  await reverseGeocodeFill(lat, lon, acc, token);
 }
 
 function openClientModal(clientObj){
+  geoReqId++;                 /* cancela cualquier captura de domicilio anterior */
+  resetGeoManualFlags(false);
   if(clientObj){
     editingClientKey = clientKey(clientObj);
     editingRecordId = clientObj.id || null;
@@ -2528,13 +2715,14 @@ function openClientModal(clientObj){
 }
 
 function closeClientModal(){
+  geoReqId++;                 /* una búsqueda en curso ya no debe escribir en el formulario */
   $('cliModal').hidden = true;
   editingClientKey = null;
   editingRecordId = null;
 }
 
 $('btnNewClient').onclick = function(){ openClientModal(null); };
-$('btnAutoGeo').onclick = function(){ captureAutoGeoForForm(); };
+$('btnAutoGeo').onclick = function(){ captureAutoGeoForForm(true); };
 $('btnCloseCliModal').onclick = closeClientModal;
 $('btnCancelCliModal').onclick = closeClientModal;
 $('btnTakeModalPhoto').onclick = function(){ $('mFotoInput').click(); };
@@ -2667,6 +2855,8 @@ $('btnSaveCliModal').onclick = async function(){
   await saveProspectOrNewClientRecord(rec);
   closeClientModal();
   renderAll(true);
+  /* al guardar un registro nuevo se regresa a la pantalla desde la que se llegó (por omisión, Mi venta) */
+  switchTerminalTab((prevTerminalTab && prevTerminalTab !== 'clientes') ? prevTerminalTab : 'venta');
 };
 
 $('cliList').onclick = async function(e){
