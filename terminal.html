@@ -9,6 +9,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#ffffff;--card:#ffffff;--ink:#14213d;--mute:#5b6b8c;--or:#f7b500;--or2:#ffd84d;--soft:#fff1bd;--ok:#1a9a4f;--bad:#d62828;--gray:#64748b;--sh:0 6px 18px rgba(20,33,61,.10);--line:#ece4c4;
@@ -595,7 +596,7 @@ var SKU = [
 var LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="#14213d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V11M10 19V6M16 19v-9M21 19H3"/></svg>';
 
 var FB = null;
-var S = {name:'Terminal de Ruta', user:'equipo', logo:'', metas:{}, sales:{}, sku:{}, off:[], clients:[]};
+var S = {name:'Terminal de Ruta', user:'equipo', logo:'', metas:{}, dailyMetas:{}, sales:{}, sku:{}, off:[], clients:[]};
 var T = {
   ruta: '1',
   tab: 'venta',
@@ -700,20 +701,169 @@ function updateSyncBadge(){
   }
 }
 
+/* ==================== FOTOS DE FACHADA → FIREBASE STORAGE ====================
+   Las fotos ya no viajan como base64 dentro de documentos de Firestore (límite de 1 MB por documento).
+   Se suben a Storage (fachadas/<hash>.jpg) y en el documento queda solo el enlace https. */
+var PHOTO_MIN_LEN = 2000;
+var PHOTO_UPLOAD_TIMEOUT_MS = 60000;
+var photoCache = {};
+function isDataImage(v){ return typeof v === 'string' && v.indexOf('data:image/') === 0 && v.length > PHOTO_MIN_LEN; }
+function cloneJson(v){ return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+function hashStr(s){
+  var h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for(var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 16777619);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995); h2 ^= h2 >>> 13;
+  }
+  return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16) + s.length.toString(16);
+}
+function withTimeout(p, ms, label){
+  return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error(label || 'timeout')); }, ms); })]);
+}
+async function uploadPhotoDataUrl(dataUrl){
+  var h = hashStr(dataUrl);
+  if(photoCache[h]) return photoCache[h];
+  if(!(window.firebase && firebase.storage)) throw new Error('Firebase Storage no disponible');
+  var ref = firebase.storage().ref('fachadas/' + h + '.jpg');
+  var url = '';
+  try{ url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout'); }catch(e){ url = ''; }   /* ya subida antes */
+  if(!url){
+    var m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,/.exec(dataUrl);
+    await withTimeout(ref.putString(dataUrl, 'data_url', {contentType: (m && m[1]) || 'image/jpeg', cacheControl: 'public,max-age=31536000'}), PHOTO_UPLOAD_TIMEOUT_MS, 'timeout subiendo foto');
+    url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout');
+  }
+  photoCache[h] = url;
+  return url;
+}
+/* Reemplaza (en el mismo objeto) cada data:image/... por su enlace de Storage. Si una subida falla, lanza error y NO sustituye esa foto. */
+async function externalizePhotos(node){
+  if(Array.isArray(node)){
+    for(var i = 0; i < node.length; i++){
+      if(isDataImage(node[i])) node[i] = await uploadPhotoDataUrl(node[i]);
+      else if(node[i] && typeof node[i] === 'object') await externalizePhotos(node[i]);
+    }
+  }else if(node && typeof node === 'object'){
+    var keys = Object.keys(node);
+    for(var j = 0; j < keys.length; j++){
+      var v = node[keys[j]];
+      if(isDataImage(v)) node[keys[j]] = await uploadPhotoDataUrl(v);
+      else if(v && typeof v === 'object') await externalizePhotos(v);
+    }
+  }
+  return node;
+}
+function countDataImages(node){
+  var n = 0;
+  if(Array.isArray(node)){ node.forEach(function(x){ n += isDataImage(x) ? 1 : countDataImages(x); }); }
+  else if(node && typeof node === 'object'){ Object.keys(node).forEach(function(k){ var v = node[k]; n += isDataImage(v) ? 1 : countDataImages(v); }); }
+  return n;
+}
+/* Cambia por su enlace las fotos base64 ya subidas en esta sesión (libera espacio de localStorage). */
+function compactPhotoArray(arr){
+  var changed = false;
+  (arr || []).forEach(function(r){
+    if(r && isDataImage(r.fachadaFoto)){
+      var u = photoCache[hashStr(r.fachadaFoto)];
+      if(u){ r.fachadaFoto = u; changed = true; }
+    }
+  });
+  return changed;
+}
+
+function compactLocalPhotos(){
+  [PROSP_TERM_KEY, SHEET_NUEVOS_TERM_KEY, SHEET_PROSP_TERM_KEY].forEach(function(key){
+    try{
+      var arr = JSON.parse(localStorage.getItem(key) || '[]');
+      if(Array.isArray(arr) && compactPhotoArray(arr)) localStorage.setItem(key, JSON.stringify(arr));
+    }catch(e){}
+  });
+}
+
+/* ==================== OPERACIONES SOBRE app/clients (con transacción) ====================
+   app/clients es un solo documento. Antes cada módulo reescribía el arreglo completo con su copia local, y si dos
+   personas guardaban casi al mismo tiempo una de las altas se perdía. Ahora se envía solo el CAMBIO (alta/edición/
+   baja) y se aplica dentro de una transacción sobre la versión más reciente de la nube. */
+function opSameId(a, b){ return !!a && !!b && String(a) === String(b); }
+function opFindClientIdx(list, nc, oldKey){
+  var i = -1;
+  if(nc && nc.id) i = list.findIndex(function(c){ return c && opSameId(c.id, nc.id); });
+  if(i < 0 && oldKey) i = list.findIndex(function(c){ return c && clientKey(c) === oldKey; });
+  if(i < 0 && nc){ var k = clientKey(nc); i = list.findIndex(function(c){ return c && clientKey(c) === k; }); }
+  return i;
+}
+function applyClientOp(list, op){
+  list = Array.isArray(list) ? list.slice() : [];
+  if(!op) return list;
+  if(op.op === 'upsert' && op.client){
+    var i = opFindClientIdx(list, op.client, op.oldKey);
+    if(i >= 0) list[i] = Object.assign({}, list[i], op.client); else list.unshift(op.client);
+  }else if(op.op === 'delete'){
+    list = list.filter(function(c){
+      return !(c && ((op.id && opSameId(c.id, op.id)) || (op.key && clientKey(c) === op.key)));
+    });
+  }else if(op.op === 'mergeMany' && Array.isArray(op.clients)){
+    if(Array.isArray(op.allowedRoutes)){
+      list = list.filter(function(c){ return c && op.allowedRoutes.indexOf(String(c.ruta)) >= 0; });
+    }
+    var byKey = {}, byId = {};
+    list.forEach(function(c, idx){ if(!c) return; byKey[clientKey(c)] = idx; if(c.id) byId[String(c.id)] = idx; });
+    op.clients.forEach(function(nc){
+      if(!nc) return;
+      var j = (nc.id && byId[String(nc.id)] != null) ? byId[String(nc.id)] : byKey[clientKey(nc)];
+      if(j != null) list[j] = Object.assign({}, list[j], nc);
+      else{ list.push(nc); var n = list.length - 1; byKey[clientKey(nc)] = n; if(nc.id) byId[String(nc.id)] = n; }
+    });
+  }
+  return list;
+}
+function clientsOpKeys(op){
+  var keys = [];
+  if(!op) return keys;
+  if(op.op === 'mergeMany') keys.push('ALL');
+  if(op.client){ if(op.client.id) keys.push('id:' + op.client.id); keys.push('k:' + clientKey(op.client)); }
+  if(op.oldKey) keys.push('k:' + op.oldKey);
+  if(op.key) keys.push('k:' + op.key);
+  if(op.id) keys.push('id:' + op.id);
+  return keys;
+}
+async function runClientsTransaction(op){
+  var ref = FB.doc('app/clients');
+  await FB.runTransaction(async function(tx){
+    var snap = await tx.get(ref);
+    var cur = (snap.exists && Array.isArray(snap.data().clients)) ? snap.data().clients : [];
+    tx.set(ref, {clients: applyClientOp(cur, op), updatedAt: Date.now()}, {merge: true});
+  });
+}
+
+function removeSyncTask(opId){
+  /* relee la cola actual: no pisa tareas que se encolaron mientras se sincronizaba */
+  saveSyncQueue(getSyncQueue().filter(function(it){ return it.opId !== opId; }));
+}
+
 async function executeSyncTask(task){
   if(!FB) throw new Error('Firestore no inicializado');
-  if(task.kind === 'setDoc'){
-    await FB.doc(task.path).set(task.data, {merge: task.merge !== false});
-  }else if(task.kind === 'mergeClientInAppClients'){
-    var snap = await FB.doc('app/clients').get();
-    var list = (snap.exists && Array.isArray(snap.data().clients)) ? snap.data().clients.slice() : sanitizeClients(S.clients);
-    var nc = task.client;
-    var idx = list.findIndex(function(c){
-      return String(c.ruta) === String(nc.ruta) && normStr(c.nombre).toUpperCase() === normStr(nc.nombre).toUpperCase();
-    });
-    if(idx >= 0) list[idx] = Object.assign({}, list[idx], nc);
-    else list.unshift(nc);
-    await FB.doc('app/clients').set({clients: list, updatedAt: Date.now()}, {merge: true});
+  var kind = task.kind;
+  if(kind === 'setDoc'){
+    var data = await externalizePhotos(cloneJson(task.data));
+    await FB.doc(task.path).set(data, {merge: task.merge !== false});
+  }else if(kind === 'deleteDoc'){
+    await FB.doc(task.path).delete();
+  }else if(kind === 'clientsOp'){
+    var cop = cloneJson(task.op) || {};
+    if(cop.client) await externalizePhotos(cop.client);
+    if(Array.isArray(cop.clients)) await externalizePhotos(cop.clients);
+    await runClientsTransaction(cop);
+  }else if(kind === 'mergeClientInAppClients' || kind === 'upsertClientInAppClients'){
+    /* tareas antiguas: ahora también por transacción y emparejadas por id / clave completa (antes solo ruta+nombre) */
+    var legacyCli = await externalizePhotos(cloneJson(task.client));
+    await runClientsTransaction({op: 'upsert', client: legacyCli});
+  }else if(kind === 'saveAppClientsArray'){
+    var arr = await externalizePhotos(cloneJson(task.clients || []));
+    await FB.doc('app/clients').set({clients: arr, updatedAt: Date.now()}, {merge: true});
+  }else{
+    /* tipo desconocido: se queda en la cola (antes se descartaba en silencio) */
+    throw new Error('Tipo de tarea desconocido: ' + kind);
   }
 }
 
@@ -723,29 +873,38 @@ async function flushSyncQueue(silent){
     updateSyncBadge();
     return;
   }
-  var q = getSyncQueue();
-  if(!q.length){
+  var pending = getSyncQueue();
+  if(!pending.length){
     updateSyncBadge();
     return;
   }
   flushingQueue = true;
-  var syncedCount = 0;
+  var synced = 0;
   try{
-    while(q.length > 0){
-      var current = q[0];
-      await executeSyncTask(current);
-      q.shift();
-      syncedCount++;
-      saveSyncQueue(q);
+    var blocked = {};
+    for(var i = 0; i < pending.length; i++){
+      var ckeys = pending[i].kind === 'clientsOp' ? clientsOpKeys(pending[i].op) : null;
+      /* si un cambio de un cliente falló, los siguientes del mismo cliente esperan (se conserva el orden de sus ediciones) */
+      if(ckeys && (blocked['ALL'] || ckeys.some(function(k){ return blocked[k]; }))){
+        ckeys.forEach(function(k){ blocked[k] = 1; });
+        continue;
+      }
+      try{
+        await withTimeout(executeSyncTask(pending[i]), 90000, 'timeout');
+        removeSyncTask(pending[i].opId);
+        synced++;
+      }catch(e){
+        /* la tarea fallida se queda en cola y se reintenta; ya no bloquea a las demás */
+        if(ckeys) ckeys.forEach(function(k){ blocked[k] = 1; });
+      }
     }
-    if(syncedCount > 0 && !silent){
-      showToast('✓ ' + syncedCount + ' cambio(s) sincronizado(s)');
+    if(synced > 0){
+      try{ compactLocalPhotos(); }catch(e){}
+      if(!silent) showToast('✓ ' + synced + ' cambio(s) sincronizado(s)');
     }
-    setSyncStatus('En línea', 'ok');
-  }catch(e){
-    updateSyncBadge();
   }finally{
     flushingQueue = false;
+    updateSyncBadge();
   }
 }
 
@@ -811,6 +970,7 @@ function loadLocal(){
       S.user = raw.user || S.user;
       S.logo = raw.logo || '';
       S.metas = raw.metas || {};
+      S.dailyMetas = (raw.dailyMetas && typeof raw.dailyMetas === 'object') ? raw.dailyMetas : {};
       S.sales = raw.sales || {};
       S.sku = raw.sku || {};
       S.off = Array.isArray(raw.off) ? raw.off : [];
@@ -827,12 +987,25 @@ function loadLocal(){
   T.dayFilter = todayDayCode();
 }
 
+/* Respaldo de caché local: si el guardado completo falla por cuota de localStorage (fotos base64 heredadas),
+   se reintenta sin esas fotos para no perder también el caché de ventas/metas. */
+function clientsForCache(list){
+  return (list || []).map(function(c){
+    if(c && typeof c.fachadaFoto === 'string' && c.fachadaFoto.indexOf('data:image/') === 0){
+      var o = Object.assign({}, c); o.fachadaFoto = ''; return o;
+    }
+    return c;
+  });
+}
 function saveLocalData(){
+  var o = {
+    name:S.name, user:S.user, logo:S.logo, metas:S.metas, dailyMetas:S.dailyMetas || {}, sales:S.sales, sku:S.sku, off:S.off, clients:S.clients
+  };
   try{
-    localStorage.setItem(KEY, JSON.stringify({
-      name:S.name, user:S.user, logo:S.logo, metas:S.metas, sales:S.sales, sku:S.sku, off:S.off, clients:S.clients
-    }));
-  }catch(e){}
+    localStorage.setItem(KEY, JSON.stringify(o));
+  }catch(e){
+    try{ o.clients = clientsForCache(S.clients); localStorage.setItem(KEY, JSON.stringify(o)); }catch(e2){}
+  }
 }
 
 function saveTermState(){
@@ -2028,6 +2201,16 @@ function compressModalFacade(file, cb){
   reader.readAsDataURL(file);
 }
 
+/* Envía un cambio de cliente conservando el orden: si ya hay cambios de clientes pendientes, éste se encola detrás. */
+async function pushClientsOp(op){
+  var task = {kind: 'clientsOp', op: op};
+  if(getSyncQueue().some(function(t){ return t.kind === 'clientsOp'; })){
+    enqueueSyncTask(task);
+    return false;
+  }
+  return await writeWithOfflineQueue(task);
+}
+
 async function syncClientsToCloud(){
   saveLocalData();
   await writeWithOfflineQueue({
@@ -2108,6 +2291,92 @@ async function saveProspectOrNewClientRecord(rec){
       dedupeKey: 'hoja_pr'
     });
   }
+}
+
+/* ==================== PROPAGACIÓN DE EDICIÓN / BORRADO DE CLIENTES NUEVOS ====================
+   Un cliente nuevo vive en 5 sitios: app/clients, clientes_nuevos/{id}, prospeccion/{id}, la hoja
+   hojas_prospeccion/clientes_nuevos y las copias locales. Antes terminal solo tocaba app/clients, y las
+   demás copias reaparecían como clientes duplicados o "fantasma" en prospeccion e index. */
+function readLocalArr(key){
+  try{ var a = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+}
+function recAsClient(r){
+  return {ruta: r.ruta, nombre: r.negocio || r.nombre, calle: r.calle, num: r.numero || r.num, colonia: r.colonia};
+}
+function cancelPendingTasks(dedupeKeys){
+  var set = {}; dedupeKeys.forEach(function(k){ set[k] = 1; });
+  saveSyncQueue(getSyncQueue().filter(function(op){ return !(op.dedupeKey && set[op.dedupeKey]); }));
+}
+function findLocalRecordFor(client, oldKey){
+  var recs = readLocalArr(PROSP_TERM_KEY);
+  var found = null;
+  recs.forEach(function(r){
+    if(found || !r) return;
+    if(client.id && r.id === client.id){ found = r; return; }
+    if(r.estatus === 'cliente_nuevo' && oldKey && clientKey(recAsClient(r)) === oldKey) found = r;
+  });
+  return found;
+}
+
+async function propagateClientEdit(updated, oldKey){
+  if(!updated) return;
+  var rec = findLocalRecordFor(updated, oldKey);
+  var id = updated.id || (rec && rec.id);
+  if(!id) return;   /* cliente del padrón base: no tiene registros paralelos */
+  var patch = {
+    id: id, estatus: 'cliente_nuevo',
+    ruta: updated.ruta, negocio: updated.nombre, calle: updated.calle || '', numero: updated.num || '',
+    colonia: updated.colonia || '', cp: updated.cp || '', localidad: updated.localidad || '',
+    contacto: updated.contacto || '', telefono: updated.telefono || '',
+    lat: updated.lat != null ? updated.lat : null, lon: updated.lon != null ? updated.lon : null,
+    dias: Array.isArray(updated.dias) ? updated.dias : [], notas: updated.notas || '',
+    fachadaFoto: updated.fachadaFoto || '', fechaAlta: updated.fechaAlta || (rec && rec.fechaAlta) || getTodayKey(),
+    updatedAt: Date.now()
+  };
+  var recs = readLocalArr(PROSP_TERM_KEY), sheetNew = readLocalArr(SHEET_NUEVOS_TERM_KEY);
+  var full = Object.assign({}, rec || {}, patch);
+  var iR = recs.findIndex(function(x){ return x && x.id === id; });
+  if(iR >= 0) recs[iR] = full; else recs.unshift(full);
+  sheetNew = sheetNew.filter(function(x){ return x && x.id !== id; });
+  sheetNew.unshift(Object.assign({}, full, {hoja: 'Clientes Nuevos'}));
+  try{
+    localStorage.setItem(PROSP_TERM_KEY, JSON.stringify(recs));
+    localStorage.setItem(SHEET_NUEVOS_TERM_KEY, JSON.stringify(sheetNew));
+  }catch(e){}
+  await writeWithOfflineQueue({kind: 'setDoc', path: 'prospeccion/' + id, data: full, merge: true, dedupeKey: 'prosp_' + id});
+  await writeWithOfflineQueue({kind: 'setDoc', path: 'clientes_nuevos/' + id,
+    data: Object.assign({}, full, {hoja: 'Clientes Nuevos', tipo: 'cliente_nuevo', clienteNuevo: true}), merge: true, dedupeKey: 'cn_' + id});
+  await writeWithOfflineQueue({kind: 'setDoc', path: 'hojas_prospeccion/clientes_nuevos',
+    data: {hoja: 'Clientes Nuevos', rows: sheetNew, updatedAt: Date.now()}, merge: true, dedupeKey: 'hoja_cn'});
+}
+
+async function propagateClientDelete(client){
+  if(!client) return;
+  var key = clientKey(client);
+  var recs = readLocalArr(PROSP_TERM_KEY), sheetNew = readLocalArr(SHEET_NUEVOS_TERM_KEY);
+  var ids = {};
+  if(client.id) ids[client.id] = 1;
+  recs.concat(sheetNew).forEach(function(r){
+    if(r && r.id && r.estatus !== 'prospecto' && clientKey(recAsClient(r)) === key) ids[r.id] = 1;
+  });
+  var list = Object.keys(ids);
+  if(!list.length) return;
+  recs = recs.filter(function(r){ return !(r && ids[r.id]); });
+  sheetNew = sheetNew.filter(function(r){ return !(r && ids[r.id]); });
+  try{
+    localStorage.setItem(PROSP_TERM_KEY, JSON.stringify(recs));
+    localStorage.setItem(SHEET_NUEVOS_TERM_KEY, JSON.stringify(sheetNew));
+  }catch(e){}
+  /* si el alta o una edición seguían pendientes, se cancelan: si no, podrían recrear el registro después del borrado */
+  var cancel = [];
+  list.forEach(function(id){ cancel.push('prosp_' + id, 'cn_' + id); });
+  cancelPendingTasks(cancel);
+  for(var i = 0; i < list.length; i++){
+    await writeWithOfflineQueue({kind: 'deleteDoc', path: 'clientes_nuevos/' + list[i], dedupeKey: 'del_cn_' + list[i]});
+    await writeWithOfflineQueue({kind: 'deleteDoc', path: 'prospeccion/' + list[i], dedupeKey: 'del_prosp_' + list[i]});
+  }
+  await writeWithOfflineQueue({kind: 'setDoc', path: 'hojas_prospeccion/clientes_nuevos',
+    data: {hoja: 'Clientes Nuevos', rows: sheetNew, updatedAt: Date.now()}, merge: true, dedupeKey: 'hoja_cn'});
 }
 
 function setModalDays(daysArr){
@@ -2332,7 +2601,11 @@ $('btnSaveCliModal').onclick = async function(){
     }
     T.ruta = rutaSel;
     saveTermState();
-    await syncClientsToCloud();
+    saveLocalData();
+    if(idx >= 0 && updated){
+      await pushClientsOp({op: 'upsert', client: updated, oldKey: editingClientKey});
+      try{ await propagateClientEdit(updated, editingClientKey); }catch(pe){}
+    }
     showToast(getSyncQueue().length ? 'Guardado offline (pendiente sync)' : '✅ Cliente actualizado');
     closeClientModal();
     renderAll(true);
@@ -2384,7 +2657,8 @@ $('btnSaveCliModal').onclick = async function(){
     S.clients.unshift(newCli);
     T.ruta = rutaSel;
     saveTermState();
-    await syncClientsToCloud();
+    saveLocalData();
+    await pushClientsOp({op: 'upsert', client: newCli});
     showToast(getSyncQueue().length ? 'Agregado offline (pendiente sync)' : '✅ Agregado a Ruta ' + rutaSel);
   }else{
     showToast(getSyncQueue().length ? 'Prospecto guardado offline' : '🎯 Guardado en hoja Prospectos');
@@ -2445,7 +2719,9 @@ $('cliList').onclick = async function(e){
     }
     renderAll(true);
     showToast('Cliente eliminado');
-    await syncClientsToCloud();
+    saveLocalData();
+    await pushClientsOp({op: 'delete', key: ckD, id: foundD.id || ''});
+    try{ await propagateClientDelete(foundD); }catch(pe){}
     return;
   }
 };
@@ -2546,13 +2822,14 @@ async function boot(){
         S.user = cfg.user || S.user;
         S.logo = cfg.logo || '';
         S.metas = cfg.metas || {};
+        if(cfg.dailyMetas && typeof cfg.dailyMetas === 'object') S.dailyMetas = cfg.dailyMetas;
         S.off = Array.isArray(cfg.off) ? cfg.off : [];
       }else if(idx === 1){
         S.sales = (x.data() || {}).sales || {};
       }else if(idx === 2){
         S.sku = (x.data() || {}).sku || {};
       }else if(idx === 3){
-        var hasPendingClients = getSyncQueue().some(function(op){ return op.dedupeKey === 'app_clients_full'; });
+        var hasPendingClients = getSyncQueue().some(function(op){ return op.dedupeKey === 'app_clients_full' || op.kind === 'clientsOp'; });
         if(!hasPendingClients){
           S.clients = sanitizeClients((x.data() || {}).clients || []);
         }
