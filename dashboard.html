@@ -110,6 +110,15 @@ h2{
 .lbl{font-size:12px;color:var(--mute);font-weight:700}
 .big{font-size:22px;font-weight:800;margin-top:3px;letter-spacing:-.3px;line-height:1.15}
 .small{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.4}
+.kpi2-top{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.kpi2-top .lbl{min-width:0}
+.kpi2-chip{font-size:13px;font-weight:800;white-space:nowrap;color:var(--mute);line-height:1.2}
+.kpi2-bot{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;flex-wrap:wrap}
+.kpi2-bot .small{min-width:0}
+.kpi2-delta{font-size:12px;font-weight:800;white-space:nowrap;color:var(--mute);margin-top:4px}
+.kpi2-chip.ok,.kpi2-delta.ok{color:var(--ok)}
+.kpi2-chip.bad,.kpi2-delta.bad{color:var(--bad)}
+.kpi2-chip.warn,.kpi2-delta.warn{color:var(--warn)}
 .pill{
   display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;
   border-radius:99px;background:var(--soft);color:var(--ink);white-space:nowrap;
@@ -494,9 +503,8 @@ body.proj-mode nav button[aria-selected="true"]{
     </div>
     <div class="grid" id="resAvgDaySection">
       <div class="card">
-        <div class="card-hd"><b>Venta promedio por día hábil</b><small id="resAvgDayChartSub">Solo días con venta</small></div>
-        <div id="resAvgDayLeg" class="leg"></div>
-        <div id="resAvgDayChart"></div>
+        <div class="card-hd"><b>Venta promedio por día × ruta · últimas 12 semanas</b><small id="resAvg12Sub">Semanas operativas (Vie–Jue)</small></div>
+        <div id="resAvg12Table"></div>
       </div>
       <div class="card">
         <div class="card-hd"><b>Venta promedio por día × ruta</b><small id="resAvgDayTblSub">Sin días sin venta</small></div>
@@ -1868,6 +1876,207 @@ function kpiCard(lbl, val, subHtml){
   return '<div class="card" style="padding:14px"><div class="lbl">' + esc(lbl) + '</div><div class="big">' + val + '</div><div class="small">' + (subHtml || '') + '</div></div>';
 }
 
+/* ==================== FICHAS SEMANALES (Resumen y Período) ==================== */
+function kpiCard2(lbl, val, leftHtml, topHtml, botHtml, tip){
+  return '<div class="card kpi2" style="padding:14px"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>'
+    + '<div class="kpi2-top"><div class="lbl">' + esc(lbl) + '</div>' + (topHtml || '') + '</div>'
+    + '<div class="big">' + val + '</div>'
+    + '<div class="kpi2-bot"><div class="small">' + (leftHtml || '') + '</div>' + (botHtml || '') + '</div></div>';
+}
+function kpiPctChip(txt, cls, tip){
+  return '<span class="kpi2-chip' + (cls ? ' ' + cls : '') + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + txt + '</span>';
+}
+function kpiVarPct(v, tip){   /* variación %: rojo si es negativa, verde si es positiva */
+  if(!isFinite(v)) return kpiPctChip('—', '', tip);
+  return kpiPctChip(pctS(v, 1), v < 0 ? 'bad' : (v > 0 ? 'ok' : ''), tip);
+}
+function kpiCjChip(dv, tip, suffix){
+  if(dv == null || !isFinite(dv)) return '<span class="kpi2-delta">—</span>';
+  var r = Math.round(dv);
+  var cls = r < 0 ? 'bad' : (r > 0 ? 'ok' : '');
+  return '<span class="kpi2-delta ' + cls + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>'
+    + (r > 0 ? '+' : (r < 0 ? '-' : '')) + num(Math.abs(r)) + (suffix === '' ? '' : ' ' + (suffix || 'cjs')) + '</span>';
+}
+
+/* Base diaria de proyección: la misma que usa el resto del dashboard (mes del corte) */
+function globalProjBase(g){ return projectMonth(g, U.cutY, U.cutM).base; }
+
+/* Real a la fecha + días hábiles restantes (después del corte) proyectados con la base, hasta el día e */
+function projectWithBase(g, a, e, base){
+  var real = sumR(g, a, Math.min(e, U.cutoff));
+  var rem = 0, remDays = 0;
+  for(var d = Math.max(a, U.cutoff + 1); d <= e; d++){
+    if(isNonWorkingDay(d)) continue;
+    rem += base * (U.dowAdj ? U.fac[dow(d)] : 1) * (1 + U.uplift / 100);
+    remDays++;
+  }
+  return { real: real, rem: rem, proj: real + rem, remDays: remDays };
+}
+
+/* Las 6 fichas, calculadas sobre el PERÍODO de cada pestaña:
+   Resumen · Mes en curso → el mes · Resumen · Semana en curso → la semana (Vie–Jue) · Período → el rango elegido.
+   ctx = { kind:'mes'|'sem'|'per', y, m (solo mes), a: inicio, b: último día analizado (≤ corte), pEnd: fin del período completo,
+           pa, pb: período anterior equivalente, tip: texto del comparativo, meta: {tot, acc} (opcional) } */
+function buildPeriodKpiCards(ctx){
+  var k = K(), g = gDay(k), gc = gDay(1), gi = gDay(0);
+  var a = ctx.a, E = Math.min(ctx.b, U.cutoff), pEnd = ctx.pEnd;
+  var cur = sumR(g, a, E), curC = sumR(gc, a, E), curI = sumR(gi, a, E);
+  var prev = sumR(g, ctx.pa, ctx.pb), prevC = sumR(gc, ctx.pa, ctx.pb);
+  var avgPrice = curC > 0 ? curI / curC : 245;
+  var toM = function(cj){ return U.measure === 'imp' ? cj * avgPrice : cj; };
+  var hbCur = habIn(a, E), hbPrev = habIn(ctx.pa, ctx.pb);
+
+  /* meta del período (cajas): total del período y acumulada al corte */
+  var meta = ctx.meta;
+  if(!meta){
+    meta = {tot: 0, acc: 0};
+    for(var d = a; d <= pEnd; d++){
+      var o = fromDay(d), miD = metaForMonth(o.y, o.m);
+      var gb = getDailyGoalBoxesForDay(d, o.y, o.m, miD, (miD && miD.rutas && miD.rutas.length) ? miD.rutas : U.selR);
+      meta.tot += gb;
+      if(d <= E) meta.acc += gb;
+    }
+  }
+  var metaC = meta.tot, metaAccC = meta.acc;
+
+  var activeIn = function(x, y){
+    return U.selR.filter(function(rk){
+      var mp = U.byRuta.get(rk);
+      if(!mp) return false;
+      for(var dd = x; dd <= y; dd++){ var p = mp.get(dd); if(p && p[1] > 0) return true; }
+      return false;
+    }).length;
+  };
+  var nRc = activeIn(a, E), nRp = activeIn(ctx.pa, ctx.pb);
+
+  var avgCur = hbCur ? cur / hbCur : 0, avgCurC = hbCur ? curC / hbCur : 0;
+  var avgPrev = hbPrev ? prev / hbPrev : 0, avgPrevC = hbPrev ? prevC / hbPrev : 0;
+  var avgRCur = (hbCur && nRc) ? cur / (hbCur * nRc) : 0, avgRCurC = (hbCur && nRc) ? curC / (hbCur * nRc) : 0;
+  var avgRPrev = (hbPrev && nRp) ? prev / (hbPrev * nRp) : 0, avgRPrevC = (hbPrev && nRp) ? prevC / (hbPrev * nRp) : 0;
+
+  /* 1 · Venta */
+  var c1 = kpiCard2('Venta', fm(cur), '',
+    kpiVarPct(dl(cur, prev), '% vs ' + ctx.tip),
+    kpiCjChip(curC - prevC, 'Variación en cajas vs ' + ctx.tip),
+    'Venta del período seleccionado');
+
+  /* 2 · Meta */
+  var c2;
+  if(metaC > 0){
+    var pace = metaAccC > 0 ? curC / metaAccC : NaN;
+    c2 = kpiCard2('Meta', fm(toM(metaC)),
+      '<span title="Meta acumulada al corte">Meta: ' + fm(toM(metaAccC)) + '</span>',
+      kpiPctChip(pct(curC / metaC, 0), semCls(pace), '% de cumplimiento de la meta del período · el color indica el ritmo vs la meta acumulada al corte'),
+      kpiCjChip(curC - metaAccC, 'Variación en cajas vs la meta acumulada al corte'),
+      'Meta del período completo');
+  }else{
+    c2 = kpiCard2('Meta', '—', 'Sin meta configurada', '', '', 'No hay meta para este período');
+  }
+
+  /* 3 · Promedio diario */
+  var c3 = kpiCard2('Promedio diario', fm(avgCur), '',
+    kpiVarPct(dl(avgCur, avgPrev), '% vs el promedio diario de ' + ctx.tip),
+    kpiCjChip(avgCurC - avgPrevC, 'Variación en cajas por día vs ' + ctx.tip, ''),
+    'Venta del período ÷ días hábiles transcurridos');
+
+  /* 4 · Prom/Día/Ruta */
+  var c4 = kpiCard2('Prom/Día/Ruta', nRc ? fm(avgRCur) : '—', '',
+    kpiVarPct(dl(avgRCur, avgRPrev), '% vs el promedio diario por ruta de ' + ctx.tip),
+    kpiCjChip(avgRCurC - avgRPrevC, 'Variación en cajas por ruta y día vs ' + ctx.tip, ''),
+    'Promedio diario ÷ rutas con venta');
+
+  /* 5 · Requerido x día */
+  var remDays = 0;
+  if(E >= U.cutoff){ for(var dr = U.cutoff + 1; dr <= pEnd; dr++){ if(!isNonWorkingDay(dr)) remDays++; } }
+  var reqC = Math.max(0, metaC - curC);
+  var c5, lbl5 = 'Requerido x día';
+  if(metaC <= 0){
+    c5 = kpiCard2(lbl5, '—', 'Sin meta configurada', '', '', '');
+  }else if(E < U.cutoff){
+    c5 = kpiCard2(lbl5, '—', curC >= metaC ? 'Período cerrado · meta cumplida' : 'Período cerrado · faltaron ' + num(reqC) + ' cjs', '', '', '');
+  }else if(reqC <= 0){
+    c5 = kpiCard2(lbl5, '<span class="ok">Meta cumplida</span>', 'Superó la meta por ' + num(curC - metaC) + ' cjs', '', '', '');
+  }else if(remDays === 0){
+    c5 = kpiCard2(lbl5, '—', 'Sin días hábiles restantes · faltan ' + num(reqC) + ' cjs', '', '', '');
+  }else{
+    c5 = kpiCard2(lbl5, '<span class="bad">' + fm(toM(reqC / remDays)) + '</span>',
+      'Faltan ' + num(reqC) + ' cjs · ' + remDays + ' día(s) háb.', '', '',
+      'Lo que falta para la meta del período ÷ días hábiles que restan');
+  }
+
+  /* 6 · Proyección (rojo si queda por debajo de la meta del período, verde si la iguala o supera) */
+  var projV, projC;
+  if(ctx.kind === 'mes'){
+    projV = projectMonth(g, ctx.y, ctx.m).proj;
+    projC = projectMonth(gc, ctx.y, ctx.m).proj;
+  }else{
+    projV = projectWithBase(g, a, pEnd, globalProjBase(g)).proj;
+    projC = projectWithBase(gc, a, pEnd, globalProjBase(gc)).proj;
+  }
+  var projCls = metaC > 0 ? (Math.round(projC) >= Math.round(metaC) ? 'ok' : 'bad') : '';
+  var c6 = kpiCard2('Proyección', projCls ? '<span class="' + projCls + '">' + fm(projV) + '</span>' : fm(projV), '', '', '',
+    'Real a la fecha + días hábiles restantes proyectados con la base diaria del dashboard' + (metaC > 0 ? ' · ' + (projCls === 'ok' ? 'alcanza' : 'no alcanza') + ' la meta del período' : ''));
+
+  return [c1, c2, c3, c4, c5, c6].join('');
+}
+
+/* Tabla: venta promedio por día × ruta de las últimas 12 semanas operativas (Vie–Jue), solo días con venta */
+function renderAvg12Weeks(endDay){
+  var host = $('resAvg12Table');
+  if(!host) return;
+  var k = K();
+  var E = Math.min(endDay, U.cutoff);
+  var last = weekStart(E);
+  var first = last - 77;
+  var routes = U.selR.slice();
+  var weeks = [];
+  for(var i = 0; i < 12; i++){
+    var ws = first + 7 * i, we = Math.min(ws + 6, E);
+    var cell = {}, tot = 0, totDays = 0;
+    routes.forEach(function(rk){ cell[rk] = {s: 0, n: 0}; });
+    for(var d = ws; d <= we; d++){
+      if(d > U.cutoff || dow(d) === 0) continue;
+      var dayTot = 0, anySale = false;
+      routes.forEach(function(rk){
+        var mp = U.byRuta.get(rk), pair = mp && mp.get(d);
+        var v = pair ? pair[k] : 0;
+        if(v > 0){ cell[rk].s += v; cell[rk].n += 1; dayTot += v; anySale = true; }
+      });
+      if(anySale){ tot += dayTot; totDays++; }
+    }
+    weeks.push({ws: ws, we: we, cell: cell, tot: tot, totDays: totDays, cur: (i === 11)});
+  }
+  var active = routes.filter(function(rk){
+    return weeks.some(function(w){ return w.cell[rk].s > 0; });
+  });
+  if(!active.length) active = routes;
+
+  var colS = {}, colN = {}, allS = 0, allN = 0;
+  active.forEach(function(rk){ colS[rk] = 0; colN[rk] = 0; });
+  weeks.forEach(function(w){
+    active.forEach(function(rk){ colS[rk] += w.cell[rk].s; colN[rk] += w.cell[rk].n; });
+    allS += w.tot; allN += w.totDays;
+  });
+
+  var html = '<div class="tw"><table class="t"><thead><tr><th>Semana</th>'
+    + active.map(function(rk){ return '<th>R' + esc(rk) + '</th>'; }).join('')
+    + '<th>Prom. día</th></tr></thead><tbody>';
+  for(var wi = weeks.length - 1; wi >= 0; wi--){      /* la más reciente arriba */
+    var w = weeks[wi];
+    html += '<tr><td><b>' + fDs(w.ws) + '–' + fDs(w.we) + '</b>' + (w.cur ? ' <span class="small">en curso</span>' : '') + '</td>'
+      + active.map(function(rk){
+          var c = w.cell[rk];
+          return '<td>' + (c.n ? fm(c.s / c.n) : '—') + '</td>';
+        }).join('')
+      + '<td><b>' + (w.totDays ? fm(w.tot / w.totDays) : '—') + '</b></td></tr>';
+  }
+  html += '<tr class="tot"><td>Prom. 12 sem.</td>'
+    + active.map(function(rk){ return '<td>' + (colN[rk] ? fm(colS[rk] / colN[rk]) : '—') + '</td>'; }).join('')
+    + '<td>' + (allN ? fmF(allS / allN) : '—') + '</td></tr></tbody></table></div>';
+  host.innerHTML = html;
+  if($('resAvg12Sub')) $('resAvg12Sub').textContent = fDs(first) + ' – ' + fDs(E) + ' · Solo días con venta · ' + unitLbl();
+}
+
 
 function renderAvgByDaySection(startDay, endDay, scopeLabel){
   var k = K();
@@ -1917,28 +2126,8 @@ function renderAvgByDaySection(startDay, endDay, scopeLabel){
   var validAvgs = avgByDow.filter(function(v){ return v > 0; });
   var overallAvg = validAvgs.length ? (sum(validAvgs) / validAvgs.length) : 0;
 
-  if($('resAvgDayChartSub')) $('resAvgDayChartSub').textContent = scopeLabel + ' · ' + unitLbl();
   if($('resAvgDayTblSub')) $('resAvgDayTblSub').textContent = scopeLabel + ' · Solo días con venta';
-  if($('resAvgDayLeg')){
-    $('resAvgDayLeg').innerHTML = legendHtml([
-      ['Promedio día con venta', pCol('gold')],
-      ['Promedio general', pCol('navy')]
-    ]);
-  }
-  if($('resAvgDayChart')){
-    $('resAvgDayChart').innerHTML = renderSvgChart({
-      W: 640, H: 240,
-      cats: dowsOrder.map(function(dw){ return DOWN[dw]; }),
-      tipTitles: dowsOrder.map(function(dw){
-        return DOWN[dw] + ' (' + scopeLabel + ' · ' + dowCnt[dw] + ' día(s) con venta)';
-      }),
-      labels: avgByDow,
-      series: [
-        { name: 'Prom. ' + unitLbl(), type: 'bar', color: pCol('gold'), vals: avgByDow }
-      ],
-      refs: overallAvg > 0 ? [{ v: overallAvg, color: pCol('navy'), label: 'Prom.: ' + fm(overallAvg) }] : []
-    });
-  }
+  renderAvg12Weeks(endDay);
 
   var routeColsTotAvg = activeRoutes.map(function(rk){
     var sR = 0, cR = 0;
@@ -2266,14 +2455,15 @@ function renderResumen(){
     + el + ' de ' + hab.length + ' días hábiles (' + pctS(dl(sc.al, sp.al)) + ' vs ' + MC[pm.m] + ' en días hábiles iguales). '
     + (isCur ? 'Proyección de cierre: <b>' + fm(pr.proj) + '</b> (' + pctS(dl(pr.proj, s1.tot)) + ' vs ' + MESES[m] + ' ' + (y - 1) + ').' : '');
 
-  $('resKpis').innerHTML = [
-    kpiCard('Venta acumulada', fm(mtdVal), 'vs ' + MC[pm.m] + ': <b>' + pctS(dl(sc.al, sp.al)) + '</b>'),
-    kpiCard(k ? 'Cajas del mes' : 'Importe del mes', k ? num(altVal) : mshort(altVal), 'vs ' + MESES[m] + ' ' + (y - 1) + ': <b>' + pctS(dl(sc.al, s1.al)) + '</b>'),
-    kpiCard('Días hábiles', el + ' <span style="font-size:14px;color:var(--mute)">/ ' + hab.length + '</span>', isCur ? 'Restan ' + pr.rem + ' días' : 'Mes completo'),
-    kpiCard('Prom. diario hábil', fm(sc.avgAl), 'Ritmo 7d: <b>' + fm(pr.avgRec) + '</b>'),
-    kpiCard(isCur ? 'Proyección cierre' : 'Cierre mensual', fm(pr.proj), 'Base: <b>' + fm(pr.base) + '</b>/día'),
-    kpiCard('Cumplimiento meta', cmVal, cmSub)
-  ].join('');
+  var prevEndAl = alignEnd(pm.y, pm.m, el), prevStM = monthStart(pm.y, pm.m);
+  $('resKpis').innerHTML = buildPeriodKpiCards({
+    kind: 'mes', y: y, m: m,
+    a: st, b: en, pEnd: monthEnd(y, m),
+    pa: prevStM, pb: prevEndAl,
+    tip: MESES[pm.m] + ' (mismos días hábiles)',
+    meta: { tot: effMonthGoalBoxes, acc: cumDailyGoalBoxesToCutoff }
+  });
+
 
   $('resDailyUnit').textContent = unitLbl();
   var dVals = [], prevVals = [], cumReal = [], cumProj = [], cumMeta = [], cumPrevY = [];
@@ -2463,14 +2653,13 @@ function renderResumen(){
       + 'Venta semanal acumulada: <b>' + fm(wTotVal) + '</b> (' + num(wTotCj) + ' cajas) en ' + wHb + ' días hábiles · '
       + 'Variación vs semana anterior: <b>' + pctS(dl(wTotVal, wPrevVal), 0) + '</b> (' + fm(wPrevVal) + ').';
 
-    $('resKpis').innerHTML = [
-      kpiCard('Venta semanal', fm(wTotVal), 'Sem. ' + fDs(wsCur) + '–' + fDs(weCur)),
-      kpiCard(k ? 'Cajas semana' : 'Importe semana', k ? num(wTotCj) : mshort(sumR(gDay(0), wsCur, weCur)), wHb + ' días hábiles'),
-      kpiCard('vs sem. anterior', pctS(dl(wTotVal, wPrevVal), 0), 'Ant.: <b>' + fm(wPrevVal) + '</b>'),
-      kpiCard('Prom. diario sem.', fm(wHb ? wTotVal / wHb : 0), 'Ritmo semanal'),
-      kpiCard('Rutas activas', num(rWeekRows.length), 'De ' + U.selR.length + ' seleccionadas'),
-      kpiCard('Acumulado mes', fm(mtdVal), el + ' de ' + hab.length + ' días hábiles')
-    ].join('');
+    $('resKpis').innerHTML = buildPeriodKpiCards({
+      kind: 'sem',
+      a: wsCur, b: weCur, pEnd: wsCur + 6,
+      pa: wPrevStart, pb: wPrevEnd,
+      tip: 'semana anterior (mismos días)'
+    });
+
 
     var wDayCats = wDays.map(function(dItem){ return DOWN[dow(dItem)] + ' ' + pad(fromDay(dItem).d); });
     var wDayTitles = wDays.map(function(dItem){ return DOWN[dow(dItem)] + ' ' + fD(dItem); });
@@ -2620,14 +2809,18 @@ function renderPeriodo(){
   $('perTitle').textContent = 'Análisis por período';
   $('perSub').textContent = fD(a) + ' al ' + fD(b) + ' · ' + len + ' días · ' + hb + ' días hábiles · ' + unitLbl();
 
-  $('perKpis').innerHTML = [
-    kpiCard('Venta período', fm(v), unitLbl()),
-    kpiCard(k ? 'Importe ($)' : 'Cajas', k ? mshort(impS) : num(c), 'Total en rango'),
-    kpiCard('Días hábiles', num(hb), 'Lun–Sáb sin inhábiles'),
-    kpiCard('Prom. día hábil', fm(hb ? v/hb : 0), 'Ritmo del período'),
-    kpiCard('vs período ant.', pctS(dl(v, vp)), fm(vp) + ' (' + fDs(pa) + '–' + fDs(pb) + ')'),
-    kpiCard('Rutas activas', num(U.selR.length), 'De ' + U.rutas.length + ' en CEDIS')
-  ].join('');
+  var cutO = fromDay(U.cutoff), pEnd = b, pHorizon = 'Período cerrado';
+  if(b >= U.cutoff){
+    if(a === monthStart(cutO.y, cutO.m)){ pEnd = monthEnd(cutO.y, cutO.m); pHorizon = 'Cierre de ' + MESES[cutO.m]; }
+    else{ pEnd = weekStart(b) + 6; pHorizon = 'Cierre de la semana'; }
+  }
+  $('perKpis').innerHTML = buildPeriodKpiCards({
+    kind: 'per',
+    a: a, b: b, pEnd: pEnd,
+    pa: pa, pb: pb,
+    tip: 'período anterior (misma duración)'
+  });
+
 
   var cats = [], tt = [], extraTips = [], vals = [], cols = [], lblColors = [], lblAnchors = [], diffLabels = [], diffLabelColors = [];
   var toPerMeas = function(bx){ return U.measure === 'imp' ? (bx * avgPricePerBox) : bx; };
