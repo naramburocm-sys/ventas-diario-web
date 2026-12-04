@@ -8,6 +8,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <style>
 :root{--bg:#ffffff;--card:#ffffff;--ink:#14213d;--mute:#5b6b8c;--or:#f7b500;--or2:#ffd84d;--soft:#fff1bd;--ok:#1a9a4f;--bad:#d62828;--sh:0 6px 18px rgba(20,33,61,.10);--line:#ece4c4;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -300,6 +301,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:
     <input id="fCli" type="file" accept=".xls,.xlsx">
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
       <button class="btn g" id="dlCli" type="button">📥 Descargar base actualizada (.xlsx)</button>
+      <button class="btn g" id="migFotos" type="button">🖼️ Migrar fotos a Storage</button>
       <button class="btn del" id="clrCli" type="button">Eliminar base de clientes</button>
     </div>
     <div id="msgCli" class="small" role="status" aria-live="polite" style="min-height:18px;margin-top:8px;font-weight:600"></div>
@@ -383,7 +385,7 @@ var DEF={name:'Mi Empresa',user:'equipo',logo:'',
  sku:{'2026-11-17':{t355:80,t600:321,t2l:173,yau:47,titan:23,tot:644,r:{"1":{"t355":15,"t600":43,"t2l":5,"yau":3,"titan":4,"tot":70},"4":{"t355":9,"t600":32,"t2l":49,"yau":18,"titan":0,"tot":108},"5":{"t355":5,"t600":52,"t2l":12,"yau":20,"titan":2,"tot":91},"6":{"t355":20,"t600":47,"t2l":20,"yau":0,"titan":1,"tot":88},"7":{"t355":5,"t600":45,"t2l":19,"yau":0,"titan":2,"tot":71},"10":{"t355":9,"t600":65,"t2l":56,"yau":5,"titan":7,"tot":142},"11":{"t355":13,"t600":32,"t2l":11,"yau":0,"titan":5,"tot":61},"13":{"t355":0,"t600":0,"t2l":0,"yau":0,"titan":0,"tot":0},"14":{"t355":4,"t600":5,"t2l":1,"yau":1,"titan":2,"tot":13},"15":{"t355":0,"t600":0,"t2l":0,"yau":0,"titan":0,"tot":0}}}},
  clients:[]};
 var FB=null,wt=null;
-var S={name:'Mi Empresa',user:'equipo',logo:'',metas:{},sales:{},sku:{},off:[],clients:[]};
+var S={name:'Mi Empresa',user:'equipo',logo:'',metas:{},dailyMetas:{},sales:{},sku:{},off:[],clients:[]};
 var cl=function(o){try{return JSON.parse(JSON.stringify(o))}catch(e){return {}}};
 function isAllowedRoute(r){return RUTAS_PERMITIDAS.indexOf(String(r))>=0}
 function normStr(v){return v==null?'':String(v).trim()}
@@ -443,6 +445,8 @@ function sanitizeSku(raw){
   });
   return out;
 }
+var CLI_EXTRAS=['id','localidad','notas','fachadaFoto'];
+function extrasOf(c){var o={};if(!c)return o;CLI_EXTRAS.forEach(function(k){var v=normStr(c[k]);if(v)o[k]=v});if(+c.updatedAt>0)o.updatedAt=+c.updatedAt;return o}
 function sanitizeClients(raw){
   if(!Array.isArray(raw))return[];
   var out=[];
@@ -452,7 +456,7 @@ function sanitizeClients(raw){
     var rk=/^\d+$/.test(rawR)?String(parseInt(rawR,10)):rawR;
     var nombre=normStr(c.nombre||c['NOMBRE COMERCIAL']);
     if(!nombre||!isAllowedRoute(rk))return;
-    out.push({
+    out.push(Object.assign(extrasOf(c),{
       ruta:rk,
       nombre:nombre,
       calle:normStr(c.calle||c.CALLE),
@@ -466,36 +470,199 @@ function sanitizeClients(raw){
       dias:Array.isArray(c.dias)?c.dias.filter(function(d){return['Lu','Ma','Mi','Ju','Vi','Sa'].indexOf(d)>=0}):[],
       clienteNuevo:!!(c.clienteNuevo||normStr(c['CLIENTE NUEVO'])),
       fechaAlta:normStr(c.fechaAlta||c.FECHA_ALTA)
-    });
+    }));
   });
   return out;
 }
 
-function saveLocal(){
-  try{localStorage.setItem(KEY,JSON.stringify({name:S.name,user:S.user,logo:S.logo,metas:S.metas,sales:S.sales,sku:S.sku,off:S.off,clients:S.clients}))}catch(e){}
+/* Respaldo de caché local: si el guardado completo falla por cuota de localStorage (fotos base64 heredadas),
+   se reintenta sin esas fotos para no perder también el caché de ventas/metas. */
+function clientsForCache(list){
+  return (list || []).map(function(c){
+    if(c && typeof c.fachadaFoto === 'string' && c.fachadaFoto.indexOf('data:image/') === 0){
+      var o = Object.assign({}, c); o.fachadaFoto = ''; return o;
+    }
+    return c;
+  });
 }
-function flush(){
+function saveLocal(){
+  var o={name:S.name,user:S.user,logo:S.logo,metas:S.metas,dailyMetas:S.dailyMetas||{},sales:S.sales,sku:S.sku,off:S.off,clients:S.clients};
+  try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){
+    try{o.clients=clientsForCache(S.clients);localStorage.setItem(KEY,JSON.stringify(o))}catch(e2){}
+  }
+}
+function flush(withClients){
   saveLocal();
   if(!FB)return;
-  Promise.all([
-    FB.doc('app/config').set({name:S.name,user:S.user,logo:S.logo,metas:S.metas,off:S.off}),
+  /* mergeFields: solo toca estos campos; conserva dailyMetas (dashboard) y cualquier otro campo de app/config */
+  var jobs=[
+    FB.doc('app/config').set({name:S.name,user:S.user,logo:S.logo,metas:S.metas,off:S.off},{mergeFields:['name','user','logo','metas','off']}),
     FB.doc('app/sales').set({sales:S.sales}),
-    FB.doc('app/sku').set({sku:S.sku}),
-    FB.doc('app/clients').set({clients:S.clients,updatedAt:Date.now()})
-  ]).catch(function(e){
+    FB.doc('app/sku').set({sku:S.sku})
+  ];
+  /* app/clients solo se escribe por syncClientsCloud() o en la primera siembra; subir ventas ya no lo reescribe */
+  if(withClients===true)jobs.push(FB.doc('app/clients').set({clients:S.clients,updatedAt:Date.now()}));
+  Promise.all(jobs).catch(function(e){
     var m=document.getElementById('msg');
     if(m){m.textContent='Guardado local OK; aviso Firestore: '+(e&&e.message||'sin permisos o conexión');m.className='bad'}
   });
 }
 function save(){saveLocal();clearTimeout(wt);wt=setTimeout(flush,400)}
-function syncClientsCloud(){
-  saveLocal();
-  if(!FB)return;
-  FB.doc('app/clients').set({clients:S.clients,updatedAt:Date.now()}).catch(function(e){
-    setMsgCli('Guardado local OK; aviso Firestore: '+(e&&e.message||'sin conexión'),true);
+/* ==================== FOTOS DE FACHADA → FIREBASE STORAGE ====================
+   Las fotos ya no viajan como base64 dentro de documentos de Firestore (límite de 1 MB por documento).
+   Se suben a Storage (fachadas/<hash>.jpg) y en el documento queda solo el enlace https. */
+var PHOTO_MIN_LEN = 2000;
+var PHOTO_UPLOAD_TIMEOUT_MS = 60000;
+var photoCache = {};
+function isDataImage(v){ return typeof v === 'string' && v.indexOf('data:image/') === 0 && v.length > PHOTO_MIN_LEN; }
+function cloneJson(v){ return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+function hashStr(s){
+  var h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for(var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 16777619);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995); h2 ^= h2 >>> 13;
+  }
+  return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16) + s.length.toString(16);
+}
+function withTimeout(p, ms, label){
+  return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error(label || 'timeout')); }, ms); })]);
+}
+async function uploadPhotoDataUrl(dataUrl){
+  var h = hashStr(dataUrl);
+  if(photoCache[h]) return photoCache[h];
+  if(!(window.firebase && firebase.storage)) throw new Error('Firebase Storage no disponible');
+  var ref = firebase.storage().ref('fachadas/' + h + '.jpg');
+  var url = '';
+  try{ url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout'); }catch(e){ url = ''; }   /* ya subida antes */
+  if(!url){
+    var m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,/.exec(dataUrl);
+    await withTimeout(ref.putString(dataUrl, 'data_url', {contentType: (m && m[1]) || 'image/jpeg', cacheControl: 'public,max-age=31536000'}), PHOTO_UPLOAD_TIMEOUT_MS, 'timeout subiendo foto');
+    url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout');
+  }
+  photoCache[h] = url;
+  return url;
+}
+/* Reemplaza (en el mismo objeto) cada data:image/... por su enlace de Storage. Si una subida falla, lanza error y NO sustituye esa foto. */
+async function externalizePhotos(node){
+  if(Array.isArray(node)){
+    for(var i = 0; i < node.length; i++){
+      if(isDataImage(node[i])) node[i] = await uploadPhotoDataUrl(node[i]);
+      else if(node[i] && typeof node[i] === 'object') await externalizePhotos(node[i]);
+    }
+  }else if(node && typeof node === 'object'){
+    var keys = Object.keys(node);
+    for(var j = 0; j < keys.length; j++){
+      var v = node[keys[j]];
+      if(isDataImage(v)) node[keys[j]] = await uploadPhotoDataUrl(v);
+      else if(v && typeof v === 'object') await externalizePhotos(v);
+    }
+  }
+  return node;
+}
+function countDataImages(node){
+  var n = 0;
+  if(Array.isArray(node)){ node.forEach(function(x){ n += isDataImage(x) ? 1 : countDataImages(x); }); }
+  else if(node && typeof node === 'object'){ Object.keys(node).forEach(function(k){ var v = node[k]; n += isDataImage(v) ? 1 : countDataImages(v); }); }
+  return n;
+}
+/* Cambia por su enlace las fotos base64 ya subidas en esta sesión (libera espacio de localStorage). */
+function compactPhotoArray(arr){
+  var changed = false;
+  (arr || []).forEach(function(r){
+    if(r && isDataImage(r.fachadaFoto)){
+      var u = photoCache[hashStr(r.fachadaFoto)];
+      if(u){ r.fachadaFoto = u; changed = true; }
+    }
+  });
+  return changed;
+}
+
+/* ==================== OPERACIONES SOBRE app/clients (con transacción) ====================
+   app/clients es un solo documento. Antes cada módulo reescribía el arreglo completo con su copia local, y si dos
+   personas guardaban casi al mismo tiempo una de las altas se perdía. Ahora se envía solo el CAMBIO (alta/edición/
+   baja) y se aplica dentro de una transacción sobre la versión más reciente de la nube. */
+function opSameId(a, b){ return !!a && !!b && String(a) === String(b); }
+function opFindClientIdx(list, nc, oldKey){
+  var i = -1;
+  if(nc && nc.id) i = list.findIndex(function(c){ return c && opSameId(c.id, nc.id); });
+  if(i < 0 && oldKey) i = list.findIndex(function(c){ return c && clientKey(c) === oldKey; });
+  if(i < 0 && nc){ var k = clientKey(nc); i = list.findIndex(function(c){ return c && clientKey(c) === k; }); }
+  return i;
+}
+function applyClientOp(list, op){
+  list = Array.isArray(list) ? list.slice() : [];
+  if(!op) return list;
+  if(op.op === 'upsert' && op.client){
+    var i = opFindClientIdx(list, op.client, op.oldKey);
+    if(i >= 0) list[i] = Object.assign({}, list[i], op.client); else list.unshift(op.client);
+  }else if(op.op === 'delete'){
+    list = list.filter(function(c){
+      return !(c && ((op.id && opSameId(c.id, op.id)) || (op.key && clientKey(c) === op.key)));
+    });
+  }else if(op.op === 'mergeMany' && Array.isArray(op.clients)){
+    if(Array.isArray(op.allowedRoutes)){
+      list = list.filter(function(c){ return c && op.allowedRoutes.indexOf(String(c.ruta)) >= 0; });
+    }
+    var byKey = {}, byId = {};
+    list.forEach(function(c, idx){ if(!c) return; byKey[clientKey(c)] = idx; if(c.id) byId[String(c.id)] = idx; });
+    op.clients.forEach(function(nc){
+      if(!nc) return;
+      var j = (nc.id && byId[String(nc.id)] != null) ? byId[String(nc.id)] : byKey[clientKey(nc)];
+      if(j != null) list[j] = Object.assign({}, list[j], nc);
+      else{ list.push(nc); var n = list.length - 1; byKey[clientKey(nc)] = n; if(nc.id) byId[String(nc.id)] = n; }
+    });
+  }
+  return list;
+}
+function clientsOpKeys(op){
+  var keys = [];
+  if(!op) return keys;
+  if(op.op === 'mergeMany') keys.push('ALL');
+  if(op.client){ if(op.client.id) keys.push('id:' + op.client.id); keys.push('k:' + clientKey(op.client)); }
+  if(op.oldKey) keys.push('k:' + op.oldKey);
+  if(op.key) keys.push('k:' + op.key);
+  if(op.id) keys.push('id:' + op.id);
+  return keys;
+}
+async function runClientsTransaction(op){
+  var ref = FB.doc('app/clients');
+  await FB.runTransaction(async function(tx){
+    var snap = await tx.get(ref);
+    var cur = (snap.exists && Array.isArray(snap.data().clients)) ? snap.data().clients : [];
+    tx.set(ref, {clients: applyClientOp(cur, op), updatedAt: Date.now()}, {merge: true});
   });
 }
-function applyCfg(d){if(!d)return;S.name=d.name||S.name;S.user=d.user||S.user;S.logo=d.logo||'';S.metas=sanitizeMetas(d.metas||{});S.off=Array.isArray(d.off)?cl(d.off):[];saveLocal()}
+
+async function cloudClientsOp(op){
+  saveLocal();
+  if(!FB)return;
+  var aviso='';
+  try{
+    if(op.client)await externalizePhotos(op.client);
+    if(Array.isArray(op.clients))await externalizePhotos(op.clients);
+  }catch(e){aviso=' · fotos sin subir a Storage: '+(e&&e.message||'error')}
+  try{
+    await runClientsTransaction(op);
+    if(aviso)setMsgCli('Clientes guardados'+aviso,true);
+  }catch(e){
+    setMsgCli('Guardado local OK; aviso Firestore: '+(e&&e.message||'sin conexión')+aviso,true);
+  }
+}
+
+async function syncClientsCloud(){
+  saveLocal();
+  if(!FB)return;
+  var aviso='';
+  /* fotos base64 -> Storage antes de escribir (si falla, se escribe como antes y se avisa) */
+  try{await externalizePhotos(S.clients);saveLocal()}catch(e){aviso=' · fotos sin subir a Storage: '+(e&&e.message||'error')}
+  FB.doc('app/clients').set({clients:S.clients,updatedAt:Date.now()}).then(function(){
+    if(aviso)setMsgCli('Clientes guardados'+aviso,true);
+  }).catch(function(e){
+    setMsgCli('Guardado local OK; aviso Firestore: '+(e&&e.message||'sin conexión')+aviso,true);
+  });
+}
+function applyCfg(d){if(!d)return;S.name=d.name||S.name;S.user=d.user||S.user;S.logo=d.logo||'';S.metas=sanitizeMetas(d.metas||{});if(d.dailyMetas&&typeof d.dailyMetas==='object')S.dailyMetas=d.dailyMetas;S.off=Array.isArray(d.off)?cl(d.off):[];saveLocal()}
 function applySales(d){S.sales=d?sanitizeSales(d.sales||{}):{};saveLocal();if(!$('v-cmp').hidden)cmpRender()}
 function applySku(d){S.sku=d?sanitizeSku(d.sku||{}):{};saveLocal()}
 function applyClients(d){S.clients=d?sanitizeClients(d.clients||[]):[];saveLocal()}
@@ -896,14 +1063,9 @@ async function fetchAllTerminalSales(){
   collectLocalTerminalSales().forEach(pushTicket);
 
   if(FB){
-    var colPaths=[
-      'bordo_days','bordo_sales','bordo_ventas','bordo_orders','bordo_pedidos','bordo_tickets',
-      'terminal_sales','ventas_terminal','ventas_bordo','pedidos_terminal','orders_bordo'
-    ];
-    var docPaths=[
-      'bordo/sales','bordo/ventas','bordo/orders','bordo/pedidos','bordo/tickets','bordo/history','bordo/historial',
-      'app/terminal_sales','app/bordo_sales','app/bordo','app/ventas_bordo'
-    ];
+    /* Solo las colecciones que realmente escribe terminal / venta-bordo (las demás rutas probadas antes no existen y las reglas las bloquean) */
+    var colPaths=['bordo_days','bordo_cortes'];
+    var docPaths=[];
 
     await Promise.all(colPaths.map(async function(cName){
       try{
@@ -947,10 +1109,7 @@ async function fetchAllTerminalSales(){
       }catch(e){}
     }));
 
-    var subDocPairs=[
-      ['bordo/sales','items'],['bordo/sales','tickets'],['bordo/sales','ventas'],
-      ['bordo/orders','items'],['bordo/orders','pedidos'],['bordo/ventas','items']
-    ];
+    var subDocPairs=[];   /* no existen subcolecciones de ventas a bordo */
     await Promise.all(subDocPairs.map(async function(pair){
       try{
         var subQs=await FB.doc(pair[0]).collection(pair[1]).get();
@@ -1213,15 +1372,17 @@ $('fCli').onchange=function(e){
     if(res.error)return setMsgCli(res.error,true);
     var finalList=[];
     if(modo==='replace'){
-      finalList=res.list;
+      var oldMap={};(S.clients||[]).forEach(function(c){oldMap[clientKey(c)]=c});
+      finalList=res.list.map(function(c){return Object.assign({},oldMap[clientKey(c)]||{},c)});
     }else{
       var map={};
       (S.clients||[]).forEach(function(c){if(isAllowedRoute(c.ruta))map[clientKey(c)]=c});
-      res.list.forEach(function(c){map[clientKey(c)]=c});
+      res.list.forEach(function(c){var k=clientKey(c);map[k]=Object.assign({},map[k]||{},c)});
       finalList=Object.keys(map).map(function(k){return map[k]});
     }
     S.clients=finalList;
-    syncClientsCloud();
+    if(modo==='replace')syncClientsCloud();
+    else cloudClientsOp({op:'mergeMany',clients:res.list,allowedRoutes:RUTAS_PERMITIDAS});   /* se aplica sobre la versión más reciente de la nube */
     lists();
     refreshPCViewer(false);
     setMsgCli((modo==='replace'?'Base sustituida: ':'Base actualizada: ')+finalList.length+' cliente(s) en rutas permitidas'+(res.omitidos?' ('+res.omitidos+' omitido(s) de rutas no permitidas).':'.'),false);
@@ -1352,15 +1513,9 @@ async function fetchProspeccionYClientes(){
   }catch(e){}
 
   if(FB){
-    var colNames=[
-      'prospectos','prospeccion','bordo_prospectos','terminal_prospectos',
-      'clientes_nuevos','nuevos_clientes','bordo_clientes','terminal_clientes','prospeccion_clientes'
-    ];
-    var docNames=[
-      'app/prospectos','app/prospeccion','app/clientes_nuevos','app/prospeccion_clientes',
-      'bordo/prospectos','bordo/prospeccion','bordo/clientes_nuevos','bordo/clientes','bordo/prospeccion_clientes',
-      'terminal/prospectos','terminal/clientes_nuevos','terminal/prospeccion'
-    ];
+    /* Solo las colecciones que realmente escriben terminal / prospeccion (las otras rutas probadas antes no existen) */
+    var colNames=['prospectos','prospeccion','clientes_nuevos'];
+    var docNames=[];
 
     await Promise.all(colNames.map(async function(cName){
       try{
@@ -1422,6 +1577,46 @@ function toMasterRow(c,forceNuevo){
   };
 }
 
+$('migFotos').onclick=async function(){
+  if(!FB){setMsgCli('Sin conexión a Firestore: no se puede migrar.',true);return}
+  if(!window.firebase||!firebase.storage){setMsgCli('Firebase Storage no está disponible (revisa conexión y que Storage esté habilitado).',true);return}
+  if(!confirm('Esto sube a Firebase Storage las fotos de fachada que están guardadas dentro de la base de datos y las reemplaza por un enlace. ¿Continuar?'))return;
+  var btn=this;btn.disabled=true;var subidas=0,fallos=[];
+  try{
+    setMsgCli('Migrando fotos: base de clientes…');
+    try{
+      var sn=await FB.doc('app/clients').get();
+      if(sn.exists&&Array.isArray(sn.data().clients)){
+        var list=sn.data().clients,n0=countDataImages(list);
+        if(n0){await externalizePhotos(list);await FB.doc('app/clients').set({clients:list,updatedAt:Date.now()},{merge:true});subidas+=n0;S.clients=sanitizeClients(list);saveLocal()}
+      }
+    }catch(e){fallos.push('app/clients: '+(e&&e.message||e))}
+    var cols=['clientes_nuevos','prospectos','prospeccion'];
+    for(var i=0;i<cols.length;i++){
+      setMsgCli('Migrando fotos: '+cols[i]+'…');
+      try{
+        var qs=await FB.collection(cols[i]).get();
+        for(var j=0;j<qs.docs.length;j++){
+          var x=qs.docs[j].data();
+          if(isDataImage(x.fachadaFoto)){var u=await uploadPhotoDataUrl(x.fachadaFoto);await qs.docs[j].ref.update({fachadaFoto:u});subidas++}
+        }
+      }catch(e){fallos.push(cols[i]+': '+(e&&e.message||e))}
+    }
+    var hojas=['clientes_nuevos','prospectos'];
+    for(var h=0;h<hojas.length;h++){
+      setMsgCli('Migrando fotos: hoja '+hojas[h]+'…');
+      try{
+        var hs=await FB.doc('hojas_prospeccion/'+hojas[h]).get();
+        if(hs.exists&&Array.isArray(hs.data().rows)){
+          var rows=hs.data().rows,n1=countDataImages(rows);
+          if(n1){await externalizePhotos(rows);await FB.doc('hojas_prospeccion/'+hojas[h]).set({rows:rows,updatedAt:Date.now()},{merge:true});subidas+=n1}
+        }
+      }catch(e){fallos.push('hoja '+hojas[h]+': '+(e&&e.message||e))}
+    }
+    if(fallos.length)setMsgCli('Migración con avisos ('+subidas+' foto(s) migradas). '+fallos.join(' | '),true);
+    else setMsgCli(subidas?('✓ Migración lista: '+subidas+' foto(s) movidas a Storage.'):'No había fotos en base64 que migrar.',false);
+  }finally{btn.disabled=false}
+};
 $('dlCli').onclick=async function(){
   if(typeof XLSX==='undefined')return setMsgCli('Librería Excel no disponible.',true);
   var btn=$('dlCli');
@@ -1452,7 +1647,7 @@ $('dlCli').onclick=async function(){
       if(c&&isAllowedRoute(c.ruta)&&c.clienteNuevo)nuevosMap[clientKey(c)]=c;
     });
 
-    var agregadosCount=0;
+    var agregadosCount=0;var agregados=[];
     nuevosMod.forEach(function(nc){
       var ck=clientKey(nc);
       var existing=masterMap[ck];
@@ -1472,8 +1667,10 @@ $('dlCli').onclick=async function(){
         fechaAlta:nc.fechaAlta||(existing?existing.fechaAlta:kd(new Date()))
       };
       if(!existing)agregadosCount++;
+      merged=Object.assign({},existing||{},merged,extrasOf(nc));
       masterMap[ck]=merged;
       nuevosMap[ck]=merged;
+      if(!existing)agregados.push(merged);
     });
 
     var sortFn=function(a,b){
@@ -1492,7 +1689,7 @@ $('dlCli').onclick=async function(){
 
     // Persistir la fusión en S.clients (local y nube) si hubo actualizaciones
     S.clients=listMaster;
-    if(agregadosCount>0)syncClientsCloud();
+    if(agregados.length)cloudClientsOp({op:'mergeMany',clients:agregados});
     else saveLocal();
     lists();
 
@@ -1608,7 +1805,7 @@ function buildClienteNuevoStruct(item){
   var rk=String(item.ruta||'1');
   if(!isAllowedRoute(rk))rk='1';
   var dias=Array.isArray(item.dias)?item.dias.filter(function(d){return['Lu','Ma','Mi','Ju','Vi','Sa'].indexOf(d)>=0}):[];
-  return {
+  return Object.assign(extrasOf(item),{
     ruta:rk,
     nombre:normStr(item.nombre),
     calle:normStr(item.calle),
@@ -1622,7 +1819,7 @@ function buildClienteNuevoStruct(item){
     dias:dias,
     clienteNuevo:true,
     fechaAlta:normStr(item.fechaAlta)||kd(new Date())
-  };
+  });
 }
 
 function pcRecordKey(item,isNuevo){
@@ -1633,28 +1830,40 @@ function pcRecordKey(item,isNuevo){
 async function persistProspOrNuevoChange(listType,updatedItem,isDelete){
   if(listType==='nuevos'){
     var targetN=PC_STATE._targetItem;
-    var nextClients=(S.clients||[]).filter(function(c){
-      if(!targetN)return true;
-      return clientKey(c)!==clientKey(targetN);
-    });
-    if(!isDelete&&updatedItem){
-      var structCli=buildClienteNuevoStruct(updatedItem);
-      var idxCli=nextClients.findIndex(function(c){return clientKey(c)===clientKey(structCli)});
-      if(idxCli>=0)nextClients[idxCli]=structCli;
-      else nextClients.unshift(structCli);
+    var cliOp=null;
+    if(isDelete){
+      if(targetN)cliOp={op:'delete',key:clientKey(targetN),id:targetN.id||''};
+    }else if(updatedItem){
+      cliOp={op:'upsert',client:buildClienteNuevoStruct(updatedItem),oldKey:targetN?clientKey(targetN):''};
     }
-    S.clients=sanitizeClients(nextClients);
-    syncClientsCloud();
+    if(cliOp){
+      S.clients=sanitizeClients(applyClientOp(S.clients||[],cliOp));
+      cloudClientsOp(cliOp);
+    }else saveLocal();
     lists();
 
     if(FB){
       var targetId=(targetN&&targetN.id)||(updatedItem&&updatedItem.id)||'';
       if(isDelete&&targetId){
         try{await FB.collection('clientes_nuevos').doc(String(targetId)).delete()}catch(e){}
+        /* registro espejo: si queda, el cliente reaparece en las listas y en "Descargar base" */
+        try{await FB.collection('prospeccion').doc(String(targetId)).delete()}catch(e){}
       }else if(updatedItem){
         var docId=targetId||('CN_'+Date.now());
         try{
           await FB.collection('clientes_nuevos').doc(String(docId)).set(Object.assign({},updatedItem,{id:docId,tipo:'cliente_nuevo',clienteNuevo:true,updatedAt:Date.now()}),{merge:true});
+        }catch(e){}
+        /* mantiene el espejo en prospeccion/{id} con el mismo contenido (formato de registro) */
+        try{
+          await FB.collection('prospeccion').doc(String(docId)).set({
+            id:docId,estatus:'cliente_nuevo',ruta:String(updatedItem.ruta||'1'),
+            negocio:updatedItem.nombre||updatedItem.negocio||'',calle:updatedItem.calle||'',
+            numero:updatedItem.num||updatedItem.numero||'',colonia:updatedItem.colonia||'',cp:updatedItem.cp||'',
+            contacto:updatedItem.contacto||'',telefono:updatedItem.telefono||'',
+            lat:updatedItem.lat!=null?updatedItem.lat:null,lon:updatedItem.lon!=null?updatedItem.lon:null,
+            dias:Array.isArray(updatedItem.dias)?updatedItem.dias:[],notas:updatedItem.notas||'',
+            fachadaFoto:updatedItem.fachadaFoto||'',fechaAlta:updatedItem.fechaAlta||kd(new Date()),updatedAt:Date.now()
+          },{merge:true});
         }catch(e){}
       }
     }
@@ -1731,13 +1940,9 @@ async function persistProspOrNuevoChange(listType,updatedItem,isDelete){
 async function promoteProspectoToClienteNuevo(item){
   if(!item)return;
   var newCli=buildClienteNuevoStruct(Object.assign({},item,{clienteNuevo:true,fechaAlta:item.fechaAlta||kd(new Date())}));
-  var nextClients=(S.clients||[]).slice();
-  var idx=nextClients.findIndex(function(c){return clientKey(c)===clientKey(newCli)});
-  if(idx>=0)nextClients[idx]=Object.assign({},nextClients[idx],newCli);
-  else nextClients.unshift(newCli);
-
-  S.clients=sanitizeClients(nextClients);
-  syncClientsCloud();
+  var promoOp={op:'upsert',client:newCli};
+  S.clients=sanitizeClients(applyClientOp(S.clients||[],promoOp));
+  cloudClientsOp(promoOp);
   lists();
 
   PC_STATE._targetItem=item;
@@ -2542,7 +2747,7 @@ async function boot(){
   try{
     var sn=await Promise.all(refs.map(function(r){return r.get()}));
     if(!sn[0].exists&&!sn[1].exists&&!sn[2].exists&&!sn[3].exists){
-      flush();
+      flush(true);
     }else{
       if(sn[0].exists)applyCfg(sn[0].data());
       if(sn[1].exists)applySales(sn[1].data());
