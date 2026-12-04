@@ -1043,14 +1043,27 @@ function loadSharedLocal(){
   }catch(e){}
 }
 
+/* Respaldo de caché local: si el guardado completo falla por cuota de localStorage (fotos base64 heredadas),
+   se reintenta sin esas fotos para no perder también el caché de ventas/metas. */
+function clientsForCache(list){
+  return (list || []).map(function(c){
+    if(c && typeof c.fachadaFoto === 'string' && c.fachadaFoto.indexOf('data:image/') === 0){
+      var o = Object.assign({}, c); o.fachadaFoto = ''; return o;
+    }
+    return c;
+  });
+}
 function saveSharedLocal(){
+  var o = {
+    name: S.name, user: S.user, logo: S.logo,
+    metas: S.metas, dailyMetas: S.dailyMetas, sales: S.sales, sku: S.sku,
+    off: S.off, clients: S.clients
+  };
   try{
-    localStorage.setItem(SHARED_KEY, JSON.stringify({
-      name: S.name, user: S.user, logo: S.logo,
-      metas: S.metas, dailyMetas: S.dailyMetas, sales: S.sales, sku: S.sku,
-      off: S.off, clients: S.clients
-    }));
-  }catch(e){}
+    localStorage.setItem(SHARED_KEY, JSON.stringify(o));
+  }catch(e){
+    try{ o.clients = clientsForCache(S.clients); localStorage.setItem(SHARED_KEY, JSON.stringify(o)); }catch(e2){}
+  }
 }
 
 function normalizeRowsFromShared(){
