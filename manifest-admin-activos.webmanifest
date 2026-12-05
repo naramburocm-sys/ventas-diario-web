@@ -1,0 +1,25 @@
+{
+  "name": "Gestión de Servicio de Activos · Admin",
+  "short_name": "Activos Admin",
+  "description": "Módulo Administrador de reportes y seguimiento de enfriadores",
+  "start_url": "./modulo_admin_enfriadores.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#f7b500",
+  "icons": [
+    {
+      "src": "icon-activos-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-activos-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
