@@ -1017,7 +1017,14 @@ function downloadParallelSheetsExcel(){
   showToast('Excel descargado');
 }
 
-$('syncBadge').onclick = function(){ flushSyncQueue(false); };
+$('syncBadge').onclick = async function(){
+  await flushSyncQueue(false);
+  var left = getSyncQueue().length;
+  /* si tras reintentar siguen cambios sin enviar, se ofrece la pantalla que explica el motivo y permite respaldar */
+  if(left > 0 && navigator.onLine !== false && confirm('Quedan ' + left + ' cambio(s) sin enviar.\n\n¿Abrir la pantalla de recuperación para ver el motivo y guardar un respaldo?')){
+    location.href = 'recuperar.html';
+  }
+};
 $('btnRefreshGeo').onclick = captureGPS;
 $('btnCancelEdit').onclick = function(){ resetForm(true); };
 $('btnClearForm').onclick = function(){ resetForm(true); };
