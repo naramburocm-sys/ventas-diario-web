@@ -8,7 +8,7 @@
    su camino normal y la app ya las encola cuando no hay red.
    Para publicar una versión nueva de este archivo basta con cambiar VERSION.
    =================================================================================== */
-var VERSION = 'v1';
+var VERSION = 'v2';
 var SHELL   = 'shell-' + VERSION;   /* pantallas + librerías (se renueva con VERSION) */
 var TILES   = 'tiles-v1';           /* mapa: se conserva entre versiones */
 var FOTOS   = 'fotos-v1';
@@ -18,7 +18,7 @@ var MAX_FOTOS = 250;
 var NAV_TIMEOUT_MS = 4000;          /* con señal débil: tras 4 s se usa la copia guardada */
 
 var PAGES = [
-  'terminal.html', 'prospeccion.html', 'venta-bordo.html',
+  'terminal.html', 'prospeccion.html', 'venta-bordo.html', 'recuperar.html',
   'manifest-terminal.webmanifest', 'manifest-prospeccion.webmanifest',
   'icon-terminal-192.png', 'icon-prospeccion-192.png'
 ];
@@ -36,7 +36,7 @@ var CDN = [
   'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
 ];
 var FONT_CSS = 'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap';
-var PAGE_RE  = /\/(terminal|prospeccion|venta-bordo)\.html$/;
+var PAGE_RE  = /\/(terminal|prospeccion|venta-bordo|recuperar)\.html$/;
 var TILE_HOST_RE = /^([abc]\.)?tile\.openstreetmap\.org$/;
 /* PNG transparente de 1x1: se muestra en lugar de un mosaico que no está guardado (el mapa no se rompe) */
 var BLANK_PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), function(c){ return c.charCodeAt(0); });
