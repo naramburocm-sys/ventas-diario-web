@@ -74,7 +74,7 @@ input:focus{outline:2px solid var(--or);outline-offset:1px}
 select{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{font:inherit;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 10px;cursor:pointer}
 nav{position:fixed;left:0;right:0;bottom:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);box-shadow:0 -6px 20px rgba(20,33,61,.12);display:flex;justify-content:center;gap:8px}
-nav button{flex:1;max-width:170px;font:inherit;font-size:12px;font-weight:700;background:none;border:0;color:var(--mute);padding:6px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button{flex:1;max-width:140px;font:inherit;font-size:11px;font-weight:700;background:none;border:0;color:var(--mute);padding:6px 2px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
 nav button svg{width:22px;height:22px}
 nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
@@ -360,6 +360,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:
   <button id="t1" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Resumen</button>
   <button id="t3" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12M15 3l4 4-4 4M17 17H5M9 13l-4 4 4 4"/></svg>Comparar</button>
   <button id="t4" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
+  <button id="t5" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="9" y1="18" x2="15" y2="18"/></svg>Terminal</button>
   <button id="t2" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Datos</button>
 </nav>
 
@@ -2280,7 +2281,7 @@ $('aA').onclick=function(){var v=$('dA').value;if(v&&CMP.a.indexOf(v)<0)CMP.a.pu
 $('aB').onclick=function(){var v=$('dB').value;if(v&&CMP.b.indexOf(v)<0)CMP.b.push(v);$('dB').value='';cmpRender()};
 
 function tab(a){$('v-res').hidden=a!==1;$('v-cmp').hidden=a!==3;$('v-dat').hidden=a!==2;[1,2,3].forEach(function(i){$('t'+i).setAttribute('aria-selected',a===i)});if(a===3)cmpRender();window.scrollTo(0,0)}
-$('t1').onclick=function(){tab(1)};$('t2').onclick=function(){tab(2);refreshPCViewer(true)};$('t3').onclick=function(){tab(3)};$('t4').onclick=function(){window.location.href='dashboard.html'};
+$('t1').onclick=function(){tab(1)};$('t2').onclick=function(){tab(2);refreshPCViewer(true)};$('t3').onclick=function(){tab(3)};$('t4').onclick=function(){window.location.href='dashboard.html'};$('t5').onclick=function(){window.location.href='terminal.html'};
 function hideSheet(){$('sheet').hidden=true;document.body.style.overflow=''}
 function showRoute(r){
   var n=WK.days.length;if(!n)return;
