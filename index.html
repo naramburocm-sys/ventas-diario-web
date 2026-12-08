@@ -777,7 +777,7 @@ function parseSku(wb){
     if(!w||!w.length)return;
     if(!cols){var c=[],n=0;for(var i=3;i<w.length;i++){var v=w[i];if(v!=null&&v!==''){var rk=typeof v==='number'?String(Math.round(v)):String(v).toUpperCase().replace(/^RUTA\s*/i,'').trim();if(isAllowedRoute(rk)){n++;c[i]=rk}}}if(n>=1)cols=c;return}
     if(typeof w[2]!=='string')return;var n=w[2].toUpperCase().trim();if(!n||/^TOTAL/.test(n))return;
-    var g=/TONICOL/.test(n)?(/355/.test(n)?'t355':/600/.test(n)?'t600':/2\s*L/.test(n)?'t2l':''):/YAUCO/.test(n)?'yau':/^TITAN/.test(n)?'titan':'';
+    var g=/TITAN/.test(n)?'titan':(/YAUCO|1\/2/.test(n)?'yau':(/TONICOL/.test(n)?(/355/.test(n)?'t355':/600/.test(n)?'t600':/2\s*L/.test(n)?'t2l':''):''));
     for(var i=3;i<cols.length;i++){var v=+w[i]||0,rk=cols[i];if(!rk||!isAllowedRoute(rk))continue;if(g)a[g]+=v;a.tot+=v;var o=a.r[rk]||(a.r[rk]=Z());if(g)o[g]+=v;o.tot+=v}
     f++});
   return f?a:null}
