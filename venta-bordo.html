@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Venta en Ruta · Producto a Bordo</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/ecss2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -745,7 +745,7 @@ $('payGrid').onclick = function(e){
 $('cashReceived').oninput = updateCartTotals;
 
 // Registrar Venta
-$('btnSaveSale').onclick = function(){
+$('btnSaveSale').onclick = async function(){
   var dr = getDayRouteData();
   if(dr.closed){
     alert('El corte de caja ya está cerrado. Reabre o reinicia para capturar más ventas.');
@@ -778,6 +778,7 @@ $('btnSaveSale').onclick = function(){
     total: totals.total
   };
 
+  await captureAndAttachGpsBeforeSave(saleRecord, cliSnap, dkNow, rutaNow);
   dr.sales.push(saleRecord);
 
   if(cliSnap && cliSnap.key){
@@ -790,7 +791,6 @@ $('btnSaveSale').onclick = function(){
   selectedClient = null;
 
   savePosState();
-  attachSilentGpsToOperation(saleRecord, cliSnap, dkNow, rutaNow);
   renderAll();
   showToast('✓ Venta registrada (' + money(totals.total) + ')');
   if(fromTerminalHandoff){
@@ -814,7 +814,7 @@ $('reasonsGrid').onclick = function(e){
     x.classList.toggle('on', x.dataset.rsn === noCompraReason);
   });
 };
-$('btnSaveNoCompra').onclick = function(){
+$('btnSaveNoCompra').onclick = async function(){
   var dr = getDayRouteData();
   if(dr.closed){
     alert('El corte de caja ya está cerrado.');
@@ -843,6 +843,7 @@ $('btnSaveNoCompra').onclick = function(){
     note: normStr($('noCompraNote').value)
   };
 
+  await captureAndAttachGpsBeforeSave(noCompraRecord, cliSnap, dkNow, rutaNow);
   dr.sales.push(noCompraRecord);
 
   if(cliSnap && cliSnap.key){
@@ -856,7 +857,6 @@ $('btnSaveNoCompra').onclick = function(){
   selectedClient = null;
 
   savePosState();
-  attachSilentGpsToOperation(noCompraRecord, cliSnap, dkNow, rutaNow);
   renderAll();
   showToast('Visita sin compra registrada');
   try{ localStorage.removeItem('venta-bordo-handoff'); }catch(err){}
@@ -867,9 +867,38 @@ $('btnSaveNoCompra').onclick = function(){
 
 
 /* ==================== CAPTURA GPS AUTOMÁTICA Y SILENCIOSA ==================== */
+var LAST_GPS_STORAGE_KEY = 'venta-bordo-last-gps-v1';
 var lastSilentGps = { lat: null, lng: null, acc: null, ts: 0 };
+var silentWatchId = null;
 
-function applyGpsCoordsToClientAndDay(cliObj, coords, dk, ruta){
+function loadCachedSilentGps(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(LAST_GPS_STORAGE_KEY) || 'null');
+    if(raw && typeof raw.lat === 'number' && typeof raw.lng === 'number'){
+      lastSilentGps = {
+        lat: raw.lat,
+        lng: raw.lng,
+        acc: raw.acc != null ? raw.acc : null,
+        ts: Number(raw.ts) || 0
+      };
+    }
+  }catch(e){}
+}
+
+function saveCachedSilentGps(coords){
+  if(!coords || typeof coords.lat !== 'number' || typeof coords.lng !== 'number') return;
+  lastSilentGps = {
+    lat: coords.lat,
+    lng: coords.lng,
+    acc: coords.acc != null ? coords.acc : null,
+    ts: Date.now()
+  };
+  try{
+    localStorage.setItem(LAST_GPS_STORAGE_KEY, JSON.stringify(lastSilentGps));
+  }catch(e){}
+}
+
+function applyGpsCoordsToClientAndDay(cliObj, coords, dk, ruta, skipSave){
   if(!coords || typeof coords.lat !== 'number' || typeof coords.lng !== 'number') return false;
   var nowTs = Date.now();
   var gpsObj = {
@@ -946,8 +975,20 @@ function applyGpsCoordsToClientAndDay(cliObj, coords, dk, ruta){
       };
     }
     dr.updatedAt = nowTs;
-    savePosState({ skipCloud: false });
-  }else if(changed){
+    if(!skipSave){
+      try{
+        localStorage.setItem(POS_KEY, JSON.stringify({
+          ruta: P.ruta,
+          catalog: P.catalog,
+          prices: P.prices,
+          images: P.images,
+          days: P.days
+        }));
+      }catch(e){}
+      queueDayRouteSync(dayKey, rKey, dr);
+      flushSyncQueue();
+    }
+  }else if(changed && !skipSave){
     flushSyncQueue();
   }
 
@@ -955,8 +996,9 @@ function applyGpsCoordsToClientAndDay(cliObj, coords, dk, ruta){
 }
 
 function captureSilentPosition(timeoutMs){
-  var tMs = timeoutMs || 4500;
+  var tMs = timeoutMs || 3500;
   return new Promise(function(resolve){
+    if(lastSilentGps.lat == null) loadCachedSilentGps();
     if(typeof navigator === 'undefined' || !navigator.geolocation){
       resolve(lastSilentGps.lat != null ? { lat: lastSilentGps.lat, lng: lastSilentGps.lng, acc: lastSilentGps.acc } : null);
       return;
@@ -979,15 +1021,11 @@ function captureSilentPosition(timeoutMs){
           settled = true;
           clearTimeout(timer);
           if(pos && pos.coords && typeof pos.coords.latitude === 'number' && typeof pos.coords.longitude === 'number'){
-            lastSilentGps = {
-              lat: pos.coords.latitude,
-              lng: pos.coords.longitude,
-              acc: pos.coords.accuracy,
-              ts: Date.now()
-            };
-            resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy });
+            var c = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy };
+            saveCachedSilentGps(c);
+            resolve(c);
           }else{
-            resolve(null);
+            resolve(lastSilentGps.lat != null ? { lat: lastSilentGps.lat, lng: lastSilentGps.lng, acc: lastSilentGps.acc } : null);
           }
         },
         function(){
@@ -1000,78 +1038,62 @@ function captureSilentPosition(timeoutMs){
             resolve(null);
           }
         },
-        { enableHighAccuracy: true, timeout: Math.max(1500, tMs - 400), maximumAge: 15000 }
+        { enableHighAccuracy: true, timeout: Math.max(1100, tMs - 300), maximumAge: 15000 }
       );
     }catch(e){
       clearTimeout(timer);
-      resolve(null);
+      resolve(lastSilentGps.lat != null ? { lat: lastSilentGps.lat, lng: lastSilentGps.lng, acc: lastSilentGps.acc } : null);
     }
   });
 }
 
 function warmUpSilentGps(){
+  loadCachedSilentGps();
   if(typeof navigator === 'undefined' || !navigator.geolocation) return;
   try{
     navigator.geolocation.getCurrentPosition(
       function(pos){
-        if(pos && pos.coords){
-          lastSilentGps = {
-            lat: pos.coords.latitude,
-            lng: pos.coords.longitude,
-            acc: pos.coords.accuracy,
-            ts: Date.now()
-          };
+        if(pos && pos.coords && typeof pos.coords.latitude === 'number' && typeof pos.coords.longitude === 'number'){
+          saveCachedSilentGps({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy });
         }
       },
       function(){},
       { enableHighAccuracy: true, timeout: 6000, maximumAge: 20000 }
     );
+    if(silentWatchId == null && typeof navigator.geolocation.watchPosition === 'function'){
+      silentWatchId = navigator.geolocation.watchPosition(
+        function(pos){
+          if(pos && pos.coords && typeof pos.coords.latitude === 'number' && typeof pos.coords.longitude === 'number'){
+            saveCachedSilentGps({ lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy });
+          }
+        },
+        function(){},
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
+      );
+    }
   }catch(e){}
 }
 
-function attachSilentGpsToOperation(opRecord, cliSnapshot, dk, ruta){
-  var cached = (lastSilentGps.lat != null)
-    ? {
-        lat: Number(lastSilentGps.lat.toFixed(6)),
-        lng: Number(lastSilentGps.lng.toFixed(6)),
-        accuracy: lastSilentGps.acc != null ? Math.round(Number(lastSilentGps.acc)) : null,
-        gpsAt: Date.now()
-      }
-    : null;
+function stampOperationRecord(opRecord, coords){
+  if(!opRecord || !coords || typeof coords.lat !== 'number' || typeof coords.lng !== 'number') return false;
+  opRecord.lat = Number(coords.lat.toFixed(6));
+  opRecord.lng = Number(coords.lng.toFixed(6));
+  opRecord.gpsAccuracy = coords.acc != null ? Math.round(Number(coords.acc)) : null;
+  opRecord.gpsAt = Date.now();
+  return true;
+}
 
-  if(cached){
-    opRecord.lat = cached.lat;
-    opRecord.lng = cached.lng;
-    opRecord.gpsAccuracy = cached.accuracy;
-    opRecord.gpsAt = cached.gpsAt;
-    applyGpsCoordsToClientAndDay(cliSnapshot, { lat: cached.lat, lng: cached.lng, acc: cached.accuracy }, dk, ruta);
+async function captureAndAttachGpsBeforeSave(opRecord, cliSnapshot, dk, ruta){
+  var coords = await Promise.race([
+    captureSilentPosition(1250),
+    new Promise(function(resolve){ setTimeout(function(){ resolve(lastSilentGps.lat != null ? { lat: lastSilentGps.lat, lng: lastSilentGps.lng, acc: lastSilentGps.acc } : null); }, 1250); })
+  ]);
+  if(coords && typeof coords.lat === 'number' && typeof coords.lng === 'number'){
+    stampOperationRecord(opRecord, coords);
+    applyGpsCoordsToClientAndDay(cliSnapshot, coords, dk, ruta, true);
+    return true;
   }
-
-  // Refresco silencioso en segundo plano para asegurar la lectura GPS más reciente sin bloquear la UI
-  captureSilentPosition(4500).then(function(fresh){
-    if(!fresh) return;
-    var freshClean = {
-      lat: Number(fresh.lat.toFixed(6)),
-      lng: Number(fresh.lng.toFixed(6)),
-      accuracy: fresh.acc != null ? Math.round(Number(fresh.acc)) : null,
-      gpsAt: Date.now()
-    };
-    var dayKey = dk || todayKey();
-    var rKey = String(ruta || P.ruta);
-    if(P.days && P.days[dayKey] && P.days[dayKey][rKey] && Array.isArray(P.days[dayKey][rKey].sales)){
-      var list = P.days[dayKey][rKey].sales;
-      for(var i = 0; i < list.length; i++){
-        if(list[i] && list[i].id === opRecord.id){
-          list[i].lat = freshClean.lat;
-          list[i].lng = freshClean.lng;
-          list[i].gpsAccuracy = freshClean.accuracy;
-          list[i].gpsAt = freshClean.gpsAt;
-          break;
-        }
-      }
-    }
-    applyGpsCoordsToClientAndDay(cliSnapshot, { lat: freshClean.lat, lng: freshClean.lng, acc: freshClean.accuracy }, dayKey, rKey);
-  });
+  return false;
 }
 
 function subscribeDayRouteCloud(){
