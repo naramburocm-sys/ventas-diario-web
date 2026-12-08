@@ -391,6 +391,21 @@ body.proj-mode table.t td{
   font-size:13px;
 }
 table.t td.ok,body.proj-mode table.t td.ok{color:var(--ok)}table.t td.bad,body.proj-mode table.t td.bad{color:var(--bad)}
+
+/* Mapa de calor por producto en tabla Productos por ruta */
+table.t td.hm-cell{
+  font-weight:800;
+  border-radius:6px;
+  transition:filter .12s ease;
+}
+table.t td.hm-cell:hover{
+  filter:brightness(.97);
+}
+body.proj-mode table.t td.hm-cell{
+  color:#0b132b !important;
+  border:1px solid rgba(15,23,42,.25);
+}
+
 body.proj-mode table.t tr.tot td{
   background:#fef08a;
   border-top:2.5px solid #0f172a;
@@ -2460,10 +2475,23 @@ function renderMetaDispersionAndVariance(y, m, mi){
   }
 }
 
+function getHeatmapStyle(val, maxVal){
+  if(!(val > 0) || !(maxVal > 0)) return null;
+  var ratio = Math.max(0, Math.min(1, val / maxVal));
+  var alpha = (0.14 + Math.pow(ratio, 0.72) * 0.62).toFixed(3);
+  var bg = isProjMode()
+    ? 'rgba(255, 183, 3, ' + alpha + ')'
+    : 'rgba(247, 181, 0, ' + alpha + ')';
+  var fg = ratio >= 0.68 ? '#0b132b' : '#14213d';
+  return 'background-color:' + bg + ';color:' + fg + ';';
+}
+
 function renderResSkuRouteTable(startDay, endDay, scopeText){
   var host = $('resSkuRouteTable');
   if(!host) return;
   var k = K();
+  var targetRoutes = ['1','4','5','6','7','10','11','13'];
+  var isDec2026Boxes = (U.month && U.month.y === 2026 && U.month.m === 11 && U.measure === 'cj');
   var skuNamesOrder = [];
   var skuSeen = new Set();
   SKU_DEF.forEach(function(sd){ skuNamesOrder.push(sd[1]); skuSeen.add(sd[1]); });
@@ -2514,8 +2542,22 @@ function renderResSkuRouteTable(startDay, endDay, scopeText){
   var routeColCj = {};
   routesCols.forEach(function(rk){ routeColMeas[rk] = 0; routeColCj[rk] = 0; });
 
+  var maxHeatCj = 0;
+  if(isDec2026Boxes){
+    skuRowsList.forEach(function(item){
+      routesCols.forEach(function(rk){
+        if(targetRoutes.indexOf(String(rk)) >= 0){
+          var pair = item.rMap.get(rk);
+          var cVal = pair ? pair[1] : 0;
+          if(cVal > maxHeatCj) maxHeatCj = cVal;
+        }
+      });
+    });
+  }
+
   if($('resSkuRouteHint')){
-    $('resSkuRouteHint').textContent = 'Ordenadas por venta · ' + scopeText + ' · ' + unitLbl();
+    var heatTag = isDec2026Boxes ? ' · Mapa de calor en cajas (Rutas 1,4,5,6,7,10,11,13)' : '';
+    $('resSkuRouteHint').textContent = 'Ordenadas por venta · ' + scopeText + ' · ' + unitLbl() + heatTag;
   }
 
   var srHtml = '<div class="tw free"><table class="t"><thead><tr>'
@@ -2535,11 +2577,15 @@ function renderResSkuRouteTable(startDay, endDay, scopeText){
       var cVal = pair ? pair[1] : 0;
       routeColMeas[rk] += mVal;
       routeColCj[rk] += cVal;
+      var applyHeat = isDec2026Boxes && (targetRoutes.indexOf(String(rk)) >= 0) && cVal > 0 && maxHeatCj > 0;
+      var hmStyle = applyHeat ? getHeatmapStyle(cVal, maxHeatCj) : null;
+      var hmCls = applyHeat ? ' class="hm-cell"' : '';
+      var hmAttr = hmStyle ? ' style="' + hmStyle + '"' : '';
       if(Math.abs(mVal) < 0.01 && Math.abs(cVal) < 0.01) return '<td>—</td>';
       if(U.measure === 'imp'){
         return '<td><b>' + fm(mVal) + '</b><br><span class="small">' + num(cVal) + ' cjs</span></td>';
       }
-      return '<td><b>' + num(cVal) + '</b></td>';
+      return '<td' + hmCls + hmAttr + '><b>' + num(cVal) + '</b></td>';
     }).join('');
 
     var barHtml = '<div class="bar" style="margin:2px 0;height:7px"><i style="width:' + barPct + '%;background:' + pCol('gold') + '"></i></div>'
