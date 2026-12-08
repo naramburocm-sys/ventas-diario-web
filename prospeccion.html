@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest-prospeccion.webmanifest">
+<meta name="theme-color" content="#f7b500">
+<link rel="apple-touch-icon" href="icon-prospeccion-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Prospección y Clientes Nuevos · Tonicol</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#ffffff;--card:#ffffff;--ink:#14213d;--mute:#5b6b8c;
+  --or:#f7b500;--or2:#ffd84d;--soft:#fff1bd;
+  --ok:#1a9a4f;--bad:#d62828;--blue:#2563eb;--gray:#64748b;
+  --sh:0 6px 18px rgba(20,33,61,.10);--line:#ece4c4;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;min-height:100vh}
+.app{max-width:520px;margin:0 auto;padding:16px 16px 32px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.logo{cursor:pointer;width:46px;height:46px;border-radius:14px;background:#ffffff;border:1px solid var(--line);display:grid;place-items:center;overflow:hidden;box-shadow:var(--sh);flex:none}
+.logo img{width:100%;height:100%;object-fit:cover}
+.logo svg{width:26px;height:26px}
+header h1{font-size:17.5px;margin:0;font-weight:800;line-height:1.15}
+header p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
+.sync{margin-left:auto;font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;background:var(--soft);color:var(--ink);border:1px solid var(--line);white-space:nowrap;cursor:pointer}
+.sync.ok{background:#e8f7ee;color:var(--ok);border-color:#bce6cc}
+.sync.bad{background:#fff1f1;color:var(--bad);border-color:#f2b8b8}
+
+.hi{font-size:22px;font-weight:800;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 14px;font-size:13px}
+.card{background:var(--card);border-radius:20px;padding:15px;box-shadow:var(--sh);border:1px solid var(--line);margin-bottom:12px}
+.lbl{font-size:11.5px;color:var(--mute);font-weight:700}
+.small{font-size:11.5px;color:var(--mute);margin-top:3px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+
+.btn{font:inherit;font-weight:800;border:0;border-radius:13px;padding:10px 14px;background:var(--or);color:#14213d;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .08s,opacity .15s}
+.btn:active{transform:scale(.98)}
+.btn.g{background:var(--soft);color:var(--ink)}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+
+.photo-box{background:#f8f9fc;border:1.5px dashed var(--line);border-radius:15px;padding:10px 12px;margin-bottom:10px}
+.photo-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.photo-lbl{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.2px}
+.photo-acts{display:flex;gap:6px;align-items:center}
+.photo-prev-wrap{margin-top:8px;position:relative;display:none}
+.photo-prev-wrap.show{display:block}
+.photo-prev{width:100%;max-height:190px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);display:block;background:#eef2f7;cursor:zoom-in}
+.photo-rm{position:absolute;top:7px;right:7px;background:rgba(20,33,61,.82);color:#fff;border:0;border-radius:99px;padding:4px 9px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+
+.geo-box{background:#fffdf4;border:1.5px solid var(--or);border-radius:15px;padding:10px 12px;margin-bottom:12px}
+.geo-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.geo-st{font-size:12px;font-weight:800;color:var(--ink)}
+.f-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.f-grp{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
+.f-grp label{font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.2px}
+.f-grp input,.f-grp select,.f-grp textarea{font:inherit;font-size:13.5px;font-weight:700;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%}
+.f-grp input:focus,.f-grp select:focus,.f-grp textarea:focus{outline:2px solid var(--or);border-color:var(--or)}
+.f-grp input.auto-filled{background:#f8fdf9;border-color:#bce6cc}
+
+.seg-row{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:11px}
+.seg-btn{font:inherit;font-size:12.5px;font-weight:800;padding:9px 8px;border-radius:12px;border:1.5px solid var(--line);background:#f8f9fc;color:var(--mute);cursor:pointer;text-align:center}
+.seg-btn.on.prosp{background:#fff8db;border-color:var(--or);color:var(--ink)}
+.seg-btn.on.nuevo{background:#e8f7ee;border-color:var(--ok);color:#116b36}
+
+.day-checks{display:flex;gap:5px;flex-wrap:wrap}
+.dchk{font:inherit;font-size:12px;font-weight:800;padding:7px 11px;border-radius:10px;border:1.5px solid var(--line);background:#f8f9fc;color:var(--mute);cursor:pointer}
+.dchk.on{background:var(--soft);border-color:var(--or);color:var(--ink)}
+
+.photo-modal{position:fixed;inset:0;background:rgba(20,33,61,.88);z-index:200;display:none;align-items:center;justify-content:center;padding:18px}
+.photo-modal.show{display:flex}
+.photo-modal-box{position:relative;max-width:96vw;max-height:90vh;background:#fff;border-radius:18px;padding:10px;box-shadow:0 18px 45px rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;gap:8px}
+.photo-modal-box img{max-width:90vw;max-height:76vh;object-fit:contain;border-radius:12px;display:block;background:#0f172a}
+.photo-modal-top{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 4px}
+.photo-modal-title{font-size:13px;font-weight:800;color:var(--ink)}
+.photo-modal-close{border:0;background:var(--ink);color:#fff;border-radius:99px;padding:6px 12px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-90px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:13px;font-weight:800;box-shadow:0 10px 25px rgba(20,33,61,.28);z-index:120;transition:transform .25s ease;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+[hidden]{display:none!important}
+
+.top-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--soft);padding:4px;border-radius:15px;border:1px solid var(--line);margin-bottom:14px}
+.top-tabs button{font:inherit;font-size:12.5px;font-weight:800;border:0;border-radius:11px;padding:9px 10px;background:transparent;color:var(--mute);cursor:pointer}
+.top-tabs button[aria-selected="true"]{background:var(--ink);color:#fff;box-shadow:0 3px 8px rgba(20,33,61,.18)}
+
+.pc-box{margin-top:4px}
+.pc-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--soft);padding:4px;border-radius:12px;border:1px solid var(--line);margin-bottom:10px}
+.pc-tabs button{font:inherit;font-size:12px;font-weight:800;border:0;border-radius:9px;padding:7px 8px;background:transparent;color:var(--mute);cursor:pointer}
+.pc-tabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.pc-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.pc-filters select,.pc-filters input{font:inherit;font-size:13px;font-weight:700;padding:8px 10px;border-radius:11px;border:1.5px solid var(--line);background:#fff;color:var(--ink);width:100%}
+.pc-list{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:14px;background:#fafbfe}
+.pc-item{padding:10px 12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pc-item:first-child{border-top:0}
+.pc-thumb-wrap{position:relative;flex:none;width:54px;height:54px;border-radius:11px;overflow:hidden;border:1.5px solid var(--line);background:#eef2f7;cursor:pointer;padding:0}
+.pc-thumb{width:100%;height:100%;object-fit:cover;display:block}
+.pc-thumb-zoom{position:absolute;right:2px;bottom:2px;background:rgba(20,33,61,.8);color:#fff;font-size:9px;font-weight:800;padding:1px 4px;border-radius:5px;line-height:1.2}
+.pc-title{font-size:13.5px;font-weight:800;color:var(--ink)}
+.pc-meta{font-size:11.5px;color:var(--mute);margin-top:2px;line-height:1.35}
+.pc-badge{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--ink)}
+.pc-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.pc-item-acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.mini-lnk{font:inherit;font-size:11px;font-weight:800;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.mini-lnk.ok{background:#e8f7ee;border-color:#8ed8ad;color:#116b36}
+.mini-lnk.del{color:var(--bad);background:#fff1f1;border-color:#f2b8b8}
+.pc-edit-box{margin-top:8px;padding:10px;border-radius:12px;background:#fffdf4;border:1.5px solid var(--or)}
+.pc-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pc-edit-box input,.pc-edit-box select{width:100%;font:inherit;font-size:12px;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.pc-edit-btns{display:flex;gap:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="toast" id="toast">Guardado</div>
+<div class="photo-modal" id="photoModal" role="dialog" aria-modal="true" aria-label="Vista ampliada de fachada">
+  <div class="photo-modal-box">
+    <div class="photo-modal-top">
+      <span class="photo-modal-title" id="photoModalTitle">Fotografía de fachada</span>
+      <button type="button" class="photo-modal-close" id="btnClosePhotoModal">✕ Cerrar</button>
+    </div>
+    <img id="photoModalImg" alt="Fotografía de fachada ampliada">
+  </div>
+</div>
+<div class="app">
+  <header>
+    <div class="logo" id="logo" title="Volver al menú principal" aria-label="Volver al menú principal">
+      <img alt="El Manantial" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAABGfklEQVR4nN19d3hURff/Z+7d3WwqhEAChF5DUUC6FEFQqgKiWEEU9KuAgAVfAV9fBAFBqXaqgGKliAqIEHpRaYZOEBAIEEoISbbcMnN+f+ydzc0SmiSAv/M8+2Q39965M6fPmTNnGP5lQEQMgAIAjDGez/UIANEASgMoB6AUgHjrf/EAXACcABKsdhgAD4AzAFQA5wFcBJAO4DSANABHAVxkjGXn8z7ZBgEgxhgV2GBvArBb3YFrARvRhR3BRORCgNC1ACQBuBNAVQAVAMQACAPguJFXA/AD8AL4G8BBAKkAdgFIAXCCMeYJ6auKACOIG3jvTYPblgEsojMAsCOTiBIANAPQDsBdCBA+6irNCQSIaR+v/Xt+UstwZfz4EdAMOwEkA1jFGDscMgYVIUx7u8FtxwBS2u3qnYiKA+gAoCuA5gio8lCQ94cS7kbHSLa/8rtU+3bIArANwFIAPzDGUoMN3MZa4bZhgFDCW7a1JYAnAHQEkBjyCEdeYt/ssZDtE8oQOQA2A/gGwI+MsTNAcEy4nRjhtmAAIlIkUogoDEB3AH0BtEJuHwkBVZ6f9F3v+0BEYIwF7AID2I2jQvYv6KRacATA1wDmMsb2W+9nANjtwAi3lAEsiSDGGBGRG0APAIMB1LPdxnGNRLcTlrGCGRrnHIwBRICiKNfabn7MehHAQgCfMMb+sPp7yzXCLWGAfNR9ZwAjANSXt+A6pV0IAUVR8vy+HCNcvJiF7OzAjE6QQInicRQeHlFYuJAOqGr99gNYAGAUY+wA8O9wFgsMJNdb3xsS0VLKBUFEnP4haJquHTt2XPN4fT6rrTxgmiYREb3//gQqXqIE1ap9B5UtV56WLl2i2a8LIeT9YtGihWa//gPoo48+4GfOnBH269cJgohM2+9MIvqAiMrlh5v/74CIGAU4HUQUTURvW0iQcFXCc86J87y3SWKsWPGr1rTp3f7ate/QK1euog0f/l89OzubhxCUiIhGjHibANDUKZP0o0eP0vnz50Toe4hIjB8/1gRAtWom8WLFionRo9/htuuX9E0IQUKI4HsuA6FMfpyI+hGR08KNSgEN+f8PEJEiB0VEzYhoiw0BV8SWRG5+SCcKElW8NeJto2bNWt60tDSt20MP6QBo2PA3s4nIlM9KwkyY8L5gjFG/F/vq0z77UD906IBBREECEhFpmkZ33HEnORwOsX/fbiM7O1ucOHHiMv0rEI2wnIjq2nF2M2hT6C8hItVychQiGgZgOYDGCDh3dtt4WVAUBYqi0K5du+jQX3/luWbZeNapQwcoiqIePfq3qmsaAwAhRL7jK1myOCcifDn/O+ew4SMcB/bvF9b9ss9QFAXNmjUj0zTZ08/0dWzfvo0SExMvsdGBexmWLPlB3HPPPWjatCmmT59GPp+PiK5o0pk1dmF92gFYTURvEJGDMSbI0pj/WqBclV+GiBbYheaaREQEpHLXrl2id+/e3OlyijZt7uWGoQVVu5TYnByPVqZMWdPpdBEAatCgoZGTkyPs2kNqgJ9/+kFTVZXmzZvLNU0nn9cX8t6gRPNPPvlYFCtWjFwul1i0aJFpb8e6T3z77dccAJUtW1YUK1aMANCiRQtMovzNxWXArg2WEFFlC3c3Esq+dUC5xG9CRLttg7wmfSmEIEFEmqaJJk2bCAA0atRIkZ5+ioe2IQnWqVMnDoBKlSolSpQowVNSdmn2eyXhVqxYwQFQ8+bN6emnn6ZNG9frkliSqHv27OaLFy3iRMRHjRolANB/Xh+iE5EwTTP4zoyMDBEfn0APd+/GMzIyxKFDh6h79258544dl/UXrjRsyhWOwxSYHeUxobc9UMDZU6zvjxHReYn/yxM7fzsvf0+ZMslkikLzv/qK3p/wvvjoow9MO+EtwpoDBryUo6oqLVv2i6dOnbqGoihi4sRJnHMu7M5ZSsqfom3bVmbLlnebDRrUNdetXeWX7UifYu7czzkAqnNnHUosU5aioqLE5s2bglIt21ryw0JTUVTauXNHrtrghsjPEZTPCSGu6NfYcOUjokE23N7es4QQ4r9m4+bLEp9zHuCAfKaAksDZ2dmiSpXKAgA5nU7634i3zMDlvN79J598YgIwli5drmVkZBgDBw7yDhw4yOPz+UKnb4Jzg1vvu0SjEBEZhkFffDFXPPbow/5nnumlJycn8/zeOWHC+9wdHk5Hj/59uSHmjtP6auEjzwwlv0ds3z8jokgLr7enX0B5Pf13JaLpCvbeNnhz8uQp2uBXXvF6vT7Tbtsl4oa89hoHQN99961JRMIuPfLeM2fOGkuXLc9OS0uTDGdYnxuBfIklGWDBgm9NAPTmm8O4x5PNT548bhDx/EwU3759hzl06DD/Y088md2vf3/fhg0b85iofMCOvwVEFCtxfStpfQlQrtQrRDTF6nC+khWCFLFnz17/w4/00BVFFU8/3du0EB7CAIJSUv7kDoeDXnjh/4RUoVeCq6lZ+7z9cmCaJnEuyLxM/EEIoouZmaJDhw4CAEVFRdHQof8xyMagcpwzZ87yx8QU4QDI7XYTAIqIjOQrV64K+h+XGwrlatCVRFTSjvNbDpQr9VFENFvil67i7Mlgy+IflvgAUKfOD/iJyD9//lf82LHjebSARGLr1q1FQkI8ZWRk5BuRk3b+apG663TMLgu5M5Acmjlzpnjh+T7anj1/hjqUdDr9jC82tpipKIwmTZrI09PPiO8XLDBdTqe47/7785izK4BkgvVEVMrC+a1lAgrYfEZEYUT0na2jVx2NjcC8c+cH9Pj4eN6xYycdgJg37wuD6NLQ7K5du8SWLZvzdbCuF9LSTopr6efVIIRweRhf9nPVqmQOQPTr1y/Ps61ataISJUr4/JqWk09b+YE0Z+vpVmsCyuvwfRDSwXwRZZcKolxJ3LkzRVNVBwEQixcv8eq6oaenp3uvho3rBfm+X375xayelGROnDRZ45yLG9UIUvOYZv7j275jhw6A/+c/b9gpLOrVqycqV6liGIapy3auASSOVxFR3C1hAsob159sdShfyc8vNp4PksTQYcN1AGLs2HH6448/wZOSavjPnTsfUKc2f+CfEksIQZqmEeecevfubQKgpnffbXp9PhGw9QVjFkLfKYQgv99v1K59hxkTEyMWLFwoNm3eTIMGDRIAaOjQYfkGjPITGBtIJviZiGIkTW4mA0jiD7U6clniW8AzMi6YBw4cIMpnqieEoOzsHOPee9sYAKhEiRJ8xoyZek5OTiBGf/24vyKsW7/BiIiI9M+fP18v4KYvAUnY1WvWaMWKxZmwZRLVrFnTTEtLM0Kd0csteIWAZII5FFhAujmLSJRL/CesTlyR+FlZ2eaod0ZriWXKGowxevTRx/QzZ86IfJw8OnXqFB86dJh+8ODBa44YXg0kMrdu3WYOHDTIOHHihHnqdLqvYsXKZ3/futVz/vx5c+jQofq6dev+SeTumiA449m71xg4aLDRrl17Gvzyy/rffx8zKH8HkGdkXOA7d+6krKwsext5mqVcx/BNO20Kk/jS5jej3KXcSzAmiZtx4YLZvkNHA4B4qNtDvGvXbgYA2rx5M5mmSZqmhSJJDuxqS6rXDJwH2unZq5cJgIoVizOqVq1mAjArVa5ixieU1BEIH+tpaWmFxgS2NoX9b36xhe+++16rXj3JBEBt297HfT6fGXqvrQ1ORBoRPVSoTEC5xC9LRPvluPIbrBxI8po1PgCiSJEi4tChv4zt27cbDoeDNm/ZYtAV/IWCccoCYVdd18k0TXr99dfN8IgIvUuXrtpTT/W86HS5tA4dOniefOopX3h4uPnggw/qGRkZwjAMMgzjmqaT1wvSh8kvRiG/+3x+b/XqSX6XyyVGjHjbHxERwfs+95yh6/rlnFXZyVNEVMtOq4IkPqOAjXFRYKWK6Crr+EII8nq9/I2hQ00AdMcdd/DOnR8wAFCZsmWNvn2fE2PGjPWlnznjkfcXBFwptLp27TqNiERGRqanWLG4c7t2BRaL/vhjq5Gdk5PvgwXNBFcAQUR+TdN8derU1UqXLm0SkTZj5kx92LDhPl3XrxQ6lrTYQIFkm2tePLq2DMfAmj4nov8CGInAWv4VVQ1ZyZkCoLGjx4g33xyuAGAPPtjVjIsrpixbtky0at2apk/7jEVFRTnk/QUBQoB27tzB/0xJUVIPHvQePXrE7fF4HT6fDzk5OTBNU2zd+gfVq1dPLV26NCIiwmGaHE6ni5cuXdpbpkwZV4MG9R3Nmzdnij3RsBBA5jIuXLTY+OjDD81ly5aFLV26VHTr1tUxfvx4Y8iQIUAgb+Nqql3SZAJj7DVJsxvuIOW1+16LU699SddygBYsWOiPj4/n9913v2GaXPN4PAbdQP5fKEj1ePTo3/qDD3bxAzCQm5ApP/6wMLcHgGb95oqqegD48rmXP/HEk9zj8QTHUhgQzFFYutQHgKZMmWJ8/fU3HAB16thJIyLjGs2R3R+41067GyG+jPRFEdHv1ouub4E7Nw4g/ti61UhMLMNHjx4TjPQVFGIlIhct+uEiAL1UqVI0bNjw7GrVqvucTqeYPn2GfvDgQe3kyVPeTz79TANAzZu34GlpJ72HDx/1zZ33hRYREWmGhYWZXbp0MUuXTuQAjAULFmbZ2y8MkEIyatQ7RliYmwPgEZGR5tJly/XrfLekzQ4K0IzRjUwNKVf6x4S84LpBSuiZM2fMc+fO5Yn1FwTI9vcfOKi53W5ePSnJ8Hh9vi5du/oBmNu37/DLexf/sIQAULt27YLPr1u/wWCM8SZNmvpOnEjzVqtWzQRgzJkz9yJR4TKADcTGjZt802fMvLh167Z8M5uvASSN3r4hLUC5xG9IRNl0DQs8V+1ZIUyv7CC96y5duuoAqEOHTlq//gM0RVHogQcfNDIzL5pEJH5Y8qMAQPfffz8RkcjKyjLatWuvKYpCvZ/p42/WrLkOgCpVqsKPnzjBiQqWWa/U/yv9vtZmKECrTCKq84+ZgAKepEpEK6yGC0QEClry7SAZLPXQIbN69RomAIqNjeWKoso8Qd+od0YbD3V/mAOg8uXLi//97229WfPmXgBCVVWKiYnhAETduvX0P/9MCWYL3yyQWUM3KCySVgvJtmbzT6S/K+Vy1M3Dwg2ARNy+/Qd43br1OKytZ9aum+DH4XDk+W27R3Tp2tWfnn7mepM6byeQjrpBRK2uSwtQruMXQUQpVoP/KixIe33iRJqoXj3JZIwJRVHyEDz0oygKKYpCjRs3MbJzcvJk//5LQdJsPRE56DLOYH4px4o1538GwB3I3aP3rwFVVWGaJhITS7Nx48bxrl27KKqqoHKVat4mTZo6yyQmOl0uJy5kXsT58+f1nTt3aodSD0ZrmkZPPPGELyoyMto0TTgc/86MbAtk2ZrmADoyxpaQbRe2hDwjtLhEUGCJcaDVwC0BIgpu1PhnwGCaJlq3buVMSkoy9+/fr5qGyYUQihDCGR0dTU6Hk3k8Ppadna1omkZxccXNevXqOU3TBBGB838eR1HVW567yZAbHHqViH5GQJgvuSkIlBvx6wlgLnBJWZV/JZw5e9aY/+WXbMOGjUhJSaGMjPNOn88Hp9OBIkWKiupJNYxmdzdVn3nmWZQrV/ZfLfYhIAWYA2jLGFtLIRHCIHFtNsINYA2AhghwzE1lZbJCwmlpJ43NWzb7FHbj1sflcrHw8HBommZmZ2czXTeUjIwLiIwMR2RkJIVHRIjIyEhV1zTm9/vpRkLShIANbdu2TWR0dLRCBRji/ocgtcBXjLEnQs2Andul7W8NoBEQLH1yU0EIAVVVsXnLFt8jDz/sRsEyoEUJRqqqQAgCkZD/LzBzFxERqe/fv5/fJgwgadiJiKozxg7YmcDOAJIrnrX9vmWGTAkUd3AwxhSyKn9IkAilK2++vALcmH2/XB8URQERISYmBlbq9+0ADAFaxgB4BMA7sGl+B4BgjR4iqgCgjXXtlnv+ZGGXiOjuu5tlly1b1ty8eZP72LFjEQAQERGht2jR0hMZGcmuxWEUghAW5kJCQsJlPRsGBs450tPTYRgmFEWBEALHjx+P9Ps9Ts4FTpxIg9cbKA8YGRkp7r+/XVZmZibWrVsbLYRQicQNMGehAQHoRkTvMcY0ImLBiiSUm+Y1JGQOedMhd8fNwosATADkcrm0P1NScoiIDx48+AKslbs77qzj83i8fsrd4lVoH9M0hWHopGka9ejRIxg/aNSokUlEPDX1kCc8PMIHgBISSnrS089oRLdNIEkG8XQiamDRWgEABwU4gVNgG3I3G7fcNuB2hzO3261SSKJD8RIl3G63+6b0QVVVCMHgcCiIiIgI/r927Ts8AGIMw7jlGvMKIKeETgTMwFbrf3Ag1wFKQqDyJnAbqH87REdHO6Ojoh0Bu5uru8NcTjAWcBzfe+99z4kTJwyn08noaur3Cj4ZA2B/XFEYNE2nBg0bqr169YymkPhAmXJl3QBCfJRrriZ2M0F26F4icjHGdCJiDtuFDgjU1r3tIn+KosDhVC/BaExUNBgLBHw+/vijiGPHjhVaHzp06JjT++lel2RCFSsa6wq9Nyvroisr66JSokTxQuvPPwCJvzsQEPYUAExBIPLHkOv83RbqP7TEW35CTbauRkVFMVVVmdPpvFqN3+vqhtPpZKqqsoiIyHzbLFYsNtgbCX6/z2Ga5m0lRMjV9GEA7pH/c1hFGoshwBnAbSL9um4QWbV6rgWEEOCcg3OOhg0b6c8884zf5GZuBVBr+ExhCA+PgOCcFFVhfp8/EHK2RQKICM4wF33/7XfuVatWhgXaz3/a6HJdogAAMPh8/usc8U0BObVvCeADAMH6M7UAlLxVvbKDlPqKFSuGJSSUpPT009dtT5s0aeJ68cUX8qMMANDs2Z/rGzdt1OrfVd81YED/MFxGYxz/+zhWrVp5xXfl9TcC34XgOHv27HX1+SaBHGdtIopgjHklAzRAQPKvmu1b2CDn3Y0aNXBv3ryJD3jpJWPr1q0Odh1cEBERHtQGMjhDgYiceO21IcbUqVOcAMI+nz1beDwe7dVXX3GbpglVVYPvVxQFuq4X4kivH8QVqp9eI8gHKwAoC+CAnFbdddlHbgFIolWsWFGd8/nnSs2atYTff2WVakMKRUdHm5KYDocDTqcTLpcLZ8+epdmzZymMMSUsLAyKoiibNm10ORwOuN1uOJ1OqKoa/NxOnrxkyhvskzR0blgmXwEQiVz7f0tHLKN5R44cFW3b3memph7yFy9eXC1RogQzTfOamylZspQfABwOBzIzL2LLlt88u3fv8e3bt1/1er1OIoJpmhBCwDRN5dix42LT5s3ZKSm7/LpuXLPfcbNA+kIpKbvM06dPy6rq/7Q5GTKtAQTiAKUQOFsHuD2WfsVn06bpKSkpzgoVyjvWrV9v/vHH7ywiPOLqT8oGLEbyer3i0Ucf5evWrXWFh4fD6XQFr8m5/Jo1a9C4SWOWdfFimKqqSut72/i/mDfPER0d5bgWYbtwIdP6lvfmGyDQJWNRFIXef3+CPn78eMfatWtYyZIlg6umNwDVgAADVEPgQKVbAlxwKEwJrgLm5HjwzTffON944w1yOp2O77/7zjh//rzD4bzyMn1eZASQf/ToUbZixS8OAOxyJsTr9cLr9TIEDpPC+nXrNF3XGBDl8Hi9V/WJfD5fvn2JjIy87DNCBNYKrpY0ItX+Rx9/rA8Z8pqzRs2aRqVKlVQAjgLwA6oSUYSCgEPgwC1I/iAiqIpKjDFTVVUCgF27d5kup5N69+7NiAgRERHXdBKXPTrHrByC8uXL44knn9QjI6NIUVTucDh4KNIZYwBjpqKoPDomRgwcNMgVFxfnAmCeOnUqz4FQ+UFeQgS+h4WF8YSEePs5R3nGrCjKNRP/zz9T+PDhwx2MMaVRw0ZqWFiYSiQKwhEsDyBGsb4A+aQLFSZYKozmzp2nP/b4E9qMGTNNAPT777+z7t27Iy6umMoYw5NPPaUkJiaSpmmXtCGRoKoqFS9e/BIRj4yMYPPmznVu276NJSev1jds2GjcfXczAIDT6QQANGzYEOvWrtOTk5ON7dt3sBH/e8sWHb0+PS77U6pUabNEiXguJd2+dMwYE+vWrdc/+OCD4Cwj1FzIWQsATJ48mV/MzFSJSDRs2NAEwIQoEPMSDaCUAqCM7H9BtHotIKcz3y9YYLz77rvqo4/2iPhj61bV7/eL/fsP6P369TOFEOLMmbNm7Vq1HE8/3duv6zoBgeNdQkFRFIqLK3EJA5gmh6IoSvVq1XDPPS3CGzdu5I6ODhwwZhGF6tSp62vRonnEPfe0dFepXOmGtlIpSmCKVvuOO9To6CinJemk6zoPnDzCxLvvjjPuuael48cffzYcDgdJYnPOg8EsIThUVUXayZPm8l+WK4wxhIeHo0XLli5b328UXABKOZB7AtdNYQApEabJ9fffex+dOnZC5oVMs3PnTmLvvv3Kt998HX7u7BlRpUo1Y9DggQpjDE6nE3QVrheCX9J/xlgwuVSqXh6SNxAVFWVwzsM553A4HP8YuZFRkXC73SwnJwfP9e1LiqJg7959xujR7zAwJefLL+ZF79u3nw8d+oazYsVKNHnyJFIUBZzzfM1BVla2+HXFrzh96pQCAHXr1uNJSdXlETP/qI8WyKmgA0BJBwo5AihCSrDLv6mHDil79+5lNWvWotatWwMAnnzqKZaRkaH8/vsfGDhoEJVMSHD+unKVOW3aZ+GPP/6YVY8wd50g71pB/gzCGAtO6xi79GgoIQSTBJD9Cz6br75BHhsu23a73YrX56MePR41Hnigs3P37t1Gu3btcfJkmqPbQw9FA1BcLpe6dOkyNGnS2IyNjXVJx/f8+fPi+wULtQrly4epDgfNmTOHh7vdDiIyAIQDoKZ3N4XL6VQvxzD/ABiAEg4EUoUKHCThQ+fUMjrn9XrV7OwsdvjwX7QqOZmysrL466+/TmvXNjb+8/rrLCEh3rl69Rrx+OOPKaqqMofDaW+PCSFg9wukTb9RkFqDMaYmlCyZryvv83qDTqdhGBBCwOV0usaNG68/+fjjanZ2Nj3duzedPJnmcjgcou6ddbTMzMzwypUr4fTpU/qWLb+p7du3g6IoOHz4CO/19NN844b1YQCUQAacULp3f8Q4ffpUmOxWs2bNC1JDyzWBWAdyT90ssBfYufT06XS+fft2xgWnxo0asfj4eIWIULtWTTFhwkS+ceNGVVFVo3+/F10ul4t1efABwCJwyp7dRsb5867y5SsEZdHar2+Ur1DBUaFCRSZNSkJCQvD9N2ojLclkiaVLqbmSnit1HTt31ipXreYAIOrVu4sURXHFxsZiQP9+LgCYM2eusX3bNmcgiUSwUaPfUdu0vc84cGC/0qfPs8qL/fqr7drdj5ycHPF0gPjBdQsiwRhjSCyTqP/xx28MgBIbW0yrW6eOoyDGFgJO3HCykQ3sNXxTUw8ZL/brr5cpW9aAlT6VlFRD37//QGhptnwLTphmoCLKwEGD/YmJicStIozJyav15ct/8Wfn5Nhv5//3fy9kWu/hH374kSfQRm6lUbnBs3379gSAwsLCSFVV8fLLr1yy/98wAhXYvvn2Wx+stLT2HTpmB27Ls11MEBEdPnzY/OjjT7T9Bw7ofr+fJ9WooTPGgvsP723Txli0aLEWHh5hAhBTp041iIj69e+vwUpv69KlW06lypV9AKhixUrGu++O051OBwdA7dq1NwzDLMgt9TJP7YsC2wRBlu1UFIW++upr87XXXlVOnjypwtIsqqpi//59znfffVefPXuWdR4fgxCCORwOcCH4ihUrKDk52di7Z094ZGSU+Prrr5Qnnnhc3bZ1q0eQiHAwB2vdupUTAC5ezNLOnjtnRkREuCIjIlR7Es+pUyfD7X2yg7TfZHneXq/3kpukc1b/rruc99zTCq1btzLbd+gQLoRQA+PYz7//fqHRq1dPp8/no/bt24ujR484/++FF4zGjZoY+/ftc1nSD5crTAwfNpyPHj3a4fN5VVV1iPvvb4c/tm7l06dNUxVFYdWTkswhQ4Y4unXrogBAx46dBBckDMN0AqCaNWvA4VAL0v5LcBSIBpCcyTmn//1vhO5wOA1YO3AZU4K7cRVFobvvvltKd1Dqtu/YabRv30GDraxLREQknTx1mnRdF5u3/OYjItJ1nc/+fI6/ffsOvHr16r6yZctljxjxtpeI+LPP9smEpWmGDRtGRLmSbJecVq1aEQChKIrZpElT/w9LluTYNddVpIzPmTPXX7x4CQOAMWzYm546devpAEhVVerUsSOtWbvOF5+QENyN/GK/fnpy8hpdVVXOGKNGjRprRMQfeOBB3eovnz17tvbll/Plb/H9ggVmjx49gtenTv0g2zAM0nW9oDXAVzesAci2h2/w4Jf5hx9+EAyk2Bdw5H3SKZQe8MKFi/TnnntOycg477IOhwIRISoqCpqmweFwsCaNG7mPHP3bfP7559jKX391IrCI5QaAlJQ/AUA4XS5FevxWVDFoLKVjxznHSwMH6ffe28Zo0LBhWIf27ZwIZMjYnT8AoCU//sg551SlchVz3fr1rh3bt+tFihTF5MkTXUII1el00pgx77gBKA6HA5xz1KxVy1+7di2n5tc4EalRUVF8yGtDMGnSJOKcKwDEc3374ujRv/nKlb8qjDFUqVpNNG7SlPV45BEGACVLltSKFy9ubN++I+iAxsfHk32jKlmxgwJZtLphVrJq/U6cNFmDdRJYUlINs0XLlnkKL1lEEV27dgsWlP5lxQrN5QoLagtY+/QBUHx8PJ08dYqIiA4eTNVr1KqtyXZUVSWn00mKoojBgwfnEBG9PXKUPIWMT5w4KYcofw1ghx07dvIhr//Ht3//gWAtAMMwxbBhw3VFUTgAIyIi0ifbleORW81dLpfhdrtNq8989eo1+vcLFpjWfeLZZ/topmmKihUrGgDI6XTyI0eOGuPGjddlWw8/8oivx6OPBv2kunXr5UyZ+sEFh8PBLa0pWrdu7V+y5Ed9//4DOWfPnrvRAzCIcjXA16AbqPwh1ea6deuNyKgokzFGzzzbR09PT+fffvd9FgAukSX/jnh7pIeIaMfOP0XpxDImAFICzJHnvkaNGvs45yLt5Eleu/Ydup1JbPeJ9957P5uIaMTbI0lRFKPp3Xdra9es9XPOg0UiLRArV64y+vUf4DuRdlL/cv58XrRorAGAXn/9P36rmJUYPPjlIDHszPvUU0/xgYMG51hbqqhYsWJ8ypSpnri4OD8AKl26tJmTk2P27fuc33pO/PzzUn3Xrr2a0+nkACguLo7OnT8v7r23jS7HEB0dLQAIp9NJqqpSbGysXq1adV9oHwCYRYoU9VSrVt1s1aqVOe+LLzWif1y9RDLAbBDRSYmg62lBSpXP7+dNm95tABBDhw3XZTujR4/xAOAByQ9W3zB//XUl9/v9vGHDhkHbGYpsADR8+JsGEYlOnTpfQnybphA/L10miIg2bdpibNy4Kd8KpJmZF6lv376atStWf+KJJ3PCw8OF1a548sknvUREM2bM1GF5/ZUqVzaaNWvutRiN/7BkiT5nzpyg5L42ZIixfsPGILP06NHDp+u6WalS5WBB6N2798hzjCymiRPr1280EhISeH5VSyTjBBgq0V+nTt2cunXreYoUKRIUJMkM06bPuNpJI1cCKRXjQURH/wkDSMmaO3eejkBZFZ2saZIQgvr06SMRHJTqMmXKGDkejz7MKg0fOniJFJfLxXft3m28//4ELZeJLiE+JSYmaqdPp+v2OsMHDqYafr+fDh8+YkycOEnMmDlLe/LJpzRYhzM7nc5gO5KpJk+e6s/IyDATEkoajDGKjY3lixcv0Ro0aCjrCJvpZ84avXo9bVrvN9asWaO9+d//ymmc+PDDjz1bt20zVIdqyPHOn/+V9sILL3oVRSGHw0EOh4MaNmzkURQmxyEmTJhoLFq02Hz44YfFg1260quvvupbtmy5cf78eYOIfCkpu3IaNWqsq6pKjDFSFIVPnDjpcrWDr5cB3gER/XG9DCBf7PX6+J133mlERkaZBw4cDHYqKytbv7NOXZ9Uc5KATz/9tLlh4ybD4QjMbytXrqwrihJkBIm4Tp066/O+mB9Ebmh5F9neU0/1DB66lHHhgtG+fQc9NraYWbNmTSpRIp4DEIlly3nDwty6oihBxgkPDzdcLpdpMYSRkrKLT5o0Wc5AxJAhr2tr1qyVTCpeGvCSrgWk2wuASpSIN3fv2etp2vTuoOc+ceLknA8//Minqiq5XC5SVZWqVatmFilSRLf1XQDgtWvXzilVqrT23nvvX7Yq+rlz58y33nrLSExMDGqQokVj9VmzZt+I6g+S0Po7CBQ4s9b+z6uCraq1DsDsP+AlnYiErgdiPBs3buKWExWUakVRxIi3R3rr1q3LGVP4hx9+qH/y6aeGvX4PY4xUVRXt2rXXYmJieNWq1czRY8Z64+KKa3bJt9rky5f/4rfOGuAdOnTU7EwiGeW99yYYDzz4YFAtly9fwRg16h3d6XQJANSyZUv9dPoZrVq16gZjjNxut7l123btkUd6SBNlrt+w0f/nnylBQtSrdxffu3evXrRoUb+sLVSzVi2jWrXqfjuxFVXlLVu2MurXb+CpW7ee9+VXXtW3b99hZGdna6dOnTKIAio8UDU9gP6TJ0+Z48e/p5UrV96uJUXz5s31337/I/hMAUwHBRE9Dsp70NM1gfT8uz/8sAGAb/ntN0OeyEFENHLkKEMSQBKtZMmSWpMmTT0A+KeffuYnIurTt68v1A+w1LKod1d9fjo93Tx58mSeGYJkljvvrKNl5+RwIqJ3bV51s+bNzcTERGlKzLSTJ43Xh7weJMqUKVP1z+fMlcwixo0b7/vxp58MWDOYenfV948Z865HVVUBgMIjIkT6mbNi4sSJmqIogjFGzz33vPfw4SPBZ6wPv+POO83u3R82mt7dLKf3M88YmzZv0YiIa5pm6Lpxifdujyp6vT7++edz9SpVquYpcVs0NtZ4638jdJ/fX1CFqyTn+InoXhDRKEnXa3lanpSdfuaMGRsby2vWrOXzeLxB9a9pGm/UqJERSliny2UFaYabRETnzp3nVapUNe2qX/6tUqWKcSLtpElEtHjxkiBx7Qzw8SefakREx4+fMEuVKm0qikKxsbHG+g0bjKSkJAJAHTp01InIeOih7oal+vXdu/f4n+rZMyjNCxctpn79+mmy7aioKKEoqpCSraqqGD1mrL9Vq9bBwMziH5aYmqaZPXo8mp2UVCP7nlatvO+9977m8/mueFCmrP8XUgeQL1myxLjnnlbBabSc4bRocY/+2++/BxmngHYaSwbIJKIqIKL/C7lwRZAcuHLlKi8AY8CAAYKIhK4HpP+XX1YYMuoVatvvv7+dpmka55zTTz/9rCuKakoTIT9hbjdPTl4dXC94/fX/aLCKOMp2KleurGdcuMCJiMaMGRv0xN99d5yxdOky3eFwcgB8+vQZuq7rvGzZsjoAqlGjhvjrr8O6XVW/9b8R3rvuqm/YfZV8HFQeERFhVqhQ0f/SwEE+0zQlrjjx4KkpdOFCppg37wvPvHlf5Fy4cEHYzybM54wAsWHDRqNdu/a6JLx0UN3ucGPEiLcNzSoRX8BnF8iG9hFRURBRGwqoA/vFy4IMrnzwwQcEwPz4k0+8RESW/RfdH34kj/RLwhYpUtTYvmOHJKx47vnn89wnifvMs88GnRyPx8vvvLOOIa9LyXj//Ql+IqILFzJ5Uo2aBmOMYmJijO3bd+gtWrQwrXb53r37tJ9++lkHGGeMUbdu3TwpKSlczrlVVaVixeJ84eHh0kfgXbt2NebMnWe2a9fBn5SU5H/gwQe9Y8eONXbs/NOwTA7Pycnhb7wx1Bw4cJA4cuQoJyLyer28S9duchpp7N27l4hy7bVdde/avcfo2bOXpjocsq/BQFn9+g3MdevWBaezhVCrUHLgT0SkgojKEdFZSZirPm3Z/5dfflUHYC5evCRbXtu+Y4fpdocHpdquzoYPf9NPFCDs38eOmQkJCYadQQBQkSJFzAMHDhhSSn5euswAwO2qPyGhpHHq1CmTiGjGzFlB6Wnb9j791deGeKX0hoeH0+EjR0X37g8bcqYxevQYbdv2HcGInu1jNmjQ0Jg1a7ZuQ5C9QIQNN4I+/fQzr3zve++9L4QQtGfvXr/LFabJae/evXtJCCEFg4iI/v77b3Po0GFGbGyxoNaSUq8oCn9p4EDjQqCecaGcWGKBNCkTgEBa0DkARwAUtzp1LQvOlJl10Q8g0r4+PWvmLOH3+xyqqgYTP4QQqFCxIn/ppQGqXAtYtHAxpaenK6qqgPPAmgDnnB7p0cOsVq1amJVsQfPmzhUAHPaYd6dOnSghIcGh67qYNu0zQqC4Ffbs3ePcsmWzU670maYppk+frq9bty5MCMHAGL+n1T2OWrVqYtKkyfyPrVtNQ9fNxMTSEW3atjXb3X+/0+l02os6KX//fQx79+41v//+ezMpKUl97bVXVcYYNm3a6FJVVUFg7YExxnD61KkwXdcAgIoWLUoOhyOYzpaRcUHM/vxzPmniRKSlnXACgQQW0zRhGAZVq1aNjxs3XnTt2sUF4LJpYgUEEpm7cqkZOHqM6BrCwpZ08r59+mYB4AsWLswWRHT4yBGzRIkS+Tl1YurUD4LTF4/HI+rUyVXrwbl5RISZsmtXMKhzMDXVjImJCdUSxtJly3QioilTP9BgxQik+kQ+tjs6OsZs0aKlb9q06f4QieKh4zUMg4QQdODgQWP3nr36m2++FWy320PdfdYz1Klz5+A7Jk6cREREa9eu5Ywxo2evXtru3XtMosDq5cyZs7Tq1ZOCnr2qqvaopvncc89rZ8+eLWypl5DruxA1AnKrhG0D0Os6uIhFREW6ALAjhw+7GIAFCxbys2fPOu2bK4UQqFSpEn/yySeY/N+KFSt4SkqKYuUCSOlHq3ta8Ttq13ZK7l+8aDHPyspy2lcPK1epwtq0acuWL/+Fhrz2mhMAUxQFpmmiRYuWos19bY1vvvrK5fdrSsVKFX1t27ZVH3jgAVazRq0wRQEMw6ApU6fqMdFFULVa1bCMjAwqXbq01qhhgzBbniFNnzZdpKenq9WrVwdjjCmKAhCZCJRYgTuwrzCACEsD1qhRA8nJyaJVq1YuALRs+S98zOjRYsOG9Q4AipRomaCamFhGTJw0UfR45BEnAFbIUh8KJwEcDP4iohZ0ia3LH6RTMnHiJAGAnn66t2Ga3GjcuIlmBXLySP/Yse8GY9aGYYh727S5xEkEwL/++pvgfaZp8tb33htsT2qJmjVrmq++NkRjTKEyZcrq5ctXMGGFodPTzwbda6/Xl2cc0gPXNN2sU7deMCwMQPTr1z/PgRCcc1GzZk1fj0cfoxEj3g5Keteu3bLJ0hh9+vSR838xZcpUbp+ebd6yxejatVueKV3IDIP3ePRR/e+/jwWnzjexHL3UeEstugc3LBQjojTr4jUxwLp1632Kophly5XTv/72O29kVNQlc/XSpRPNE2lpwTSqDRs3Gk6nM7gQkjvvr2pkZmZyiYi0tJM8NjbWtDFInk/RorH61q3btH379otvv/3O8sw9fNOmTWLz5k10/tx5vmvXbj5q1Ds5u3fv8dm98E6dOpGiKBQWFmYtJ7+cRUTBZIu//jqsOxwO89ln++RhgKee6umXuBk5clRWpcqV/ZMmTdbT09M5EVFq6iHzhRde1CMiIg07HhjLnb3ExyeYM2fOCrZzC6qRS04dYdHdYS8P/4t18arHwREReX0+UatWLRMAxccnaIzlxvSlTX7ttSF58v/69eufZwVQIuadd0b7iYJTSfozZRe5rMBRyGyC3G63+euvKy858nXy5CmmlLphQ4frrVq1zgbAZ8yYmaftDh06EADZvnj55VcuCiHI5/MREdEnn3xqAOCDBw+mMWPGBgk5+OVXAhjknPbtP6CfORvQOOfPZ4g3hg7zS4bNZ3xS6rW//joclPpbUD5OCrZBRA0tBlAUBLxoArDesghXnAUwFiikGO52s77PPS8AiDNn0l1EgtmvlypVir/88sv022+/i5SUXeLkyVPmokWLAOTueyMixMcn8GeefSbPsXGB64H9/TKHz/IX+Ceffoa2bds4p02bbs6YMTOHcw4iQk5OjsoYUxhjOHz0CKpWraZFRkbS7NmzFU3XuZU2Trpu5NkZommagzEGt9uNixcv8o8++hDFYouJho0a+/4+dsxDgUwm8nq8QtrvpOrVnNFRUWzipEl6nTp1+Ltjx4RduHBBlTUFpG8jhEBsbDHx6aefmd98/bWrUqWKqsyFvAVb0Mn6mwpgT/B/lHs6yJ10jQEhabc8Hg9v2/Y+I9T2M8aoTdu25n//O8IAwCdMmKTNm/eFDtvKntQSI0eOCtp+KRV79u4NVfsiPiFB/+abbw0ioi2//aYDMPr37++RfZo1a1Zwfl+1ajWfx+vThg4dpgMQT/XqpWdkXDAPHkw1ihcvYWUWBTzxevXq8ezsHP7nnylmu3btNQB83Pj3dCIyExPLeBRF4T179dL27ttnEhEZhsm/+OJL/c476wRD1HY/xSb1okOHjtqePXtvpdTbQWr2Dy16BzxOshwBIgojom3WTVftqRzMgAEvmcClCRsWcni3bt2MjAsXeMdOnYKMIpmlZs2axsWLWdweMiUiys7OFo8++piRlFRDb9K0qXjl1Vd9qamHgjHxHj0e1QBQp86dyTQDixNbfvvN73K55PRSrF+/gWdlZZs1atQ0AFC1atV5lSpVLvEnAPCaNWvxuLjiHADFx8fztLST/M+UXfyRR3roa9aslYgTv/yyQr/vvvsvcfAQ4vvExBQx33vvfU3X9Vtl6y8Hshh43iNkKLdU7Nu2Gy/fikX8v/8+ZsbHJ4Q4PYzKlCmrT5w0OWvjxk2CiMShv/4yYmKKaPaEjKjoaJGcvPqKhzXrupEHc5xz8nq9vGbNWgIAJZYp60tLS9OJiLKyskRSUlJwDaJ9+w4aEYldu3aJO+vUCa7JXy4DCQCVKl2ar1jxK7faC7739z+2Gl27dfPnR/iQNkSr1vfqKSm7CnoB50ZBdmIPEcmU+Tz76qQZqEGB00GJrmAGJEe/8UZAxUoESLX+ySef5ln6/HzOHIMxELMQFlOkiLn4hyXB4FC+IASlpZ3UU3bt8s6e/blx/PgJLoSg8+czjEqVq8hQqli0+Ifgu958878GAGFpIz533hcaEVFa2kmjZ89eukxECTBrrtpWVdV86KHumkwOlZCammr26fuc3+UKCzp4dsLbpT4qOtocP/79PB7+TZzeXQ3kuCblUf92IOt4MQrMBuxn0+cBOagLmZmicpUqpkSCZIIGDRrq2dk5XB4PL4SgZ5551gMrKvfEk09qO3buvCLxJYONG/+eV1FUDQD/bNp06xRNTo0aNQrOOB7p8agW6JagM2fO8ho1agZmGoqah9GIiJYvX260atXavt7O27Vrry1bvjyYy0hEdOTIUXPQoEFakSJF8iV8iNTzjh076X+mBI6Y++nnpcYPP/xYEFk7BQ0aWdE/yu8EMco1A72sB/I/plrO6Tds9DgczjxboNxut7lx4+ZLiLvkxx99X331dc6BAwflEXRXVI3y2u7de3i4O9xUFIXq12+geX0+LoSgwS+/4pESGBNTxNi3f78pkZ2cvFoLCwuzFqRADqeTjx37rpaTezq4mDVrttGiRUtj1uzPDdvSLp06ddocMWKk3PhxiYMHgJhN/ccnJJgff/Kp37R2usyZM1dTVYf+8cef+K42xpsIUpB/pcA5kPnP8ijXGSxKRAcp97zAPCCXg7/8cr4fgMlYADFhYWHmnDlzr3rW3rV4w5KYhmHwFi1aBvPuZs/+XCMi+u233w2n0xk0Pc8997xGREL27fPP55hOpyuw1GrFGho2aqSPffddbctvvxlERJqmBTuRmZlpTp4yVStXrvxlCR8q9Q8+2MXYt29/ULuMGzdeV5hiVqpcyfR4PFc66v1mg+zEk5dV//logdethy6hlNQAy5f/4gHgd7vdomvXbtqmTZsuS/x/chqmfM+Q11/XAQjGQBUrVtLT09NN4lx0797dL4nidDrNX1eu0ohyGfTXlSv1suXK2RMyCYD+vxFv+z2egJvj8/nE5ClTDftijX2Byq7+pdSXL1/B+OLL+Qa3UqM0TRcDBgwITkFfGjjwdpJ+eeDnPiKKsgv65RhAoYAvUJaIzlA+WkBy9cWLF83k5NXevXv3BtfMC3LQkgG+/HK+BwB3OALS17fv8zoR0Y4dO/XIyChDSmWtWrWNjIwLXAgRZIIDBw4anTp31mNji2kvvthP+2PrVjmXF3PnztMbNWp8RcLb4xsAzJ49e2lHj/5tZ3Qx4KVB1s6mwH0//vgTp5AEkFsIkiBDrir9diaw/o4PaeTKbypgjpftbdu2PQ9xVFXlixb/oBMRjRw5SgcgZFi3/4ABVog4lwB+v1+cPHkqaP+X/Pij3rhJk2BCZ+iUzi718nulSpX1b775ViciwU0eTH59Z/ToYDuMMYotVsx39OjR2+WkECn9aUSUQNd6lDzlrg3ITKF8fQG5wFJAKcqXgGzz3LnzRmJiGT8AKlWqtAaASpcubaSlpRm6blDPnr3ksTIEgEaPGWMGjncx8uTfLVy0SG/V+t48BMuP8CFRTf788y9o6WcC5wh/9933+nffLbCSVX/QnE6nGRMTQ23a3MsBUP369blMDL0N7L8c/Jt2wb4moFwt8N+Qxm4aBB1B0xTNm7cQAGjq1A94p86BrWJdunQ1TNMUPp+P9+79jMzy5Y880sPr8/mCiQ+LFy/WmjdvHkwdC5Vu+8ce0Klbt56+clWy5TDq5rN9+uj3tmnrO3/+vDh+/LiZmJhoAKAxY97ha5KXGgBE7969/US3lfQfJqJYulbpz0cLxBDRIVujhQZSo9gDKFKNv/zyKz7GmJg69QP/X38d1mNjA5s658ydqxMRGYYhPvtsGl+6bFkwbPvTTz9rrVq1ChKeMUZKPp69ZIjc1cZw4803/6tbTCR+/PEnPTExUb/zzjr+tLSTBhGJfv0H6ACoffv2pOu6mDNnpgZATJo85ZLKJHJMN5kp5Mteteh5/ZkmlKsFnrUau6lejWmaQWcuefVqHQBv0aKlRkTim2++1QGIcuXL+0+nn7FHHfmCBQu1e2yED5HsKzl5vGOnTnqKFdDZtXuP0a5de50xZnbr9hA/cyaQtrV33z4zMjKSlygRL/bs2S2IiF548UUBQCSvXi2IAjORW+gESuLvoIAA/7Pah5QbGXRS7vaxAh2Vbb4vBg4cpPXr119blbzalLtg5D1ZWVm8bLlyPCwszNy//4BGRDRr1mxj4aJFGhEJn9/PFyxYqFsxg6sSXkq99V2UL19BnzlzlowG8mHDhhkOh8MsW7acNmzYcE9WVrYh+zJhwgQDgHjrrbc4EZHP5xU1a9YgtztcP3b8uGaX9OycHPPXlavMkSNHZX33/QI/FT5If80kogftgvyPgHK1wB2U6xAW3A4FiwE8Ho8oVqxY0I43bNRImzZtui6nXEREo0a9o0VERGgbN26061Ixf/5XepOmTYMrdCFSfUWpdzqd/IUXX9SPHT9uEhFt2LjRrFGjpl68eAn9jTeG+gcNfsVbpWpVbfz49+TWN/PeNm384eFuSk1N5Zxz2rx5I3c4HNSsWfPgRs8TJ04YUz/40G8tGXMAfNCgwcFNHoUIsvF5ZAnwPya+jQlkcGhwyEsKBKzIoHiqZ69gYMciloiIiDSbNGmiJ69eo2VmZorU1FSTiOh8RoY5bdp0rV69enlt/GWcO1yqEXj9Bg2MpcuWB83H+vUbjAce6OIZN268cfp0uj548CvB3UMv9utHRERHjhzhLleY1qpVazKMwIzzyScfNwGIxx573P/d998bjz3+uD8yMipPfAEMYsGChRpRoTKAFIxTRFTRLsA3ygDSFLiIaJn1kgIbhVSZBw4c5PHxCbpDVSkuLo63aHmPqN+ggfi//3tBy8gIbAOzNlZoVatWuy7C2xerYmNjjdFjxuqGYQQl0jAMOnLkKLccP96v/4Bg+TbGGL3wYoAB1q1bzwHQm2++YRARzf/yC+5yufLUHAAgWt7TQowb966RmFiKK4pC5StUMM6ePSuICnV6KDXQ83bBLRCgXFOQRETHJe0Kqucyqvbtt9/5AfAKFSroWVnZ3LTCrYcOHTIGDhykxRUvHtxRc7kAjv1ziZPXsZMmnbx9+/fzd98d58nMvBjUAhezsszezzyjAaCkpOp0V/36BIBef/0/RES0YMHCHAB89qxpYsUvy3iJEsWD70pMTKRXXnmZr1z5qyAicfivVDM2tqgAQFOmTL2Rah7XAlIgv6bAgs/lF31ugAmkKXiIAqljly1ucL1gzwYaMuQ/2rx58/xERJkXMvmbb/5XK1YsdyuVfZPoNRKeypevYMyYMcMgIu73a2LkqFFaXFycCUBbtmx55s6df3o//PAjo66VMl6hQjmxc+d23qPHowTAnDfvCw8R0VdffZsNwKxSpTKFh7sFAHK73WLIkNdEaurBIC5OnDgmGjdqKABQh44dNY/HKworYEa5griPiEpbNCqcwt+UywRvWS8tMCYgyqseDx8+bDRp2jTfvLtrJXxUVJTx0ksDtbOBDF7xyy8r9Hr16+dpMyamiBYREemX/4uJiRFr1gQylWrVqk0Oh0Ps2rXbJCFoyZKfsmHVEAJASUk1aP26NXbHWKxZs5rXr19PAKDGjZv4T59ON0LHVoAgAz7ZRNTSok3hZZtSwB+QKma21YkC9Wp0XSfOOQ0aNNgEAps8ryTxoQkpAIgpivnwI4/o27ZtM4hIHDlyxHz66d55ZgqhzCRzGsaPH8eJiA4c2M8dqkK1atU2rNw+MXr0mCxVVbnUQp06daJNmzZTcvJq+vCDyeKhh7oJK+uJd+naTT958tRVl8dvAATlbvR80S6ghQqUGyWMJqLVVgcKonYdEQVrBNPy5cu18PDw4HKuLLQk99YFqpDmIaKIiIgwHn/8CX3Dho3B/ui6zlu1au0DQDVqJPFGjRqJyKgoAkBFi8ZS48aNeY0aNUzGGDVoUF/kZGcLIYjmzJnNAfDx49/TcnI8/NHHHjNVVTUBkLX5I3SXMQfA69Spo82ZM0fz+zVBVKh2X44xmOVLhaX682EC6RSWIqLfQzp0wyDV5apVyXrnzg/oEZGRJmyqVxIcgBkZGWk2adJEGzlylLZ33z6DiITJuVi7dp3f4/EIIqJn+/TRHQ6HGD9+rJGZmSn27t1LO3fupAMHDtLFrCzRt+9zHADNn/9FILjj9YgmTRsLt9vNZ8yY6bMWkSg8PIK/8cZQfffuPeaiRYu1kSNHevv3708DBgwQEyZM9KxalWxkZWWZoeMoBJDvWEBE4WQt498U4ufDBBWJaGdIx24YbMjju/fsMadPn+kZNHiweKpnT+rTpw8NHz7c/O77Bd6DqamC88B7My9k0qzZs3Wr4ofx+ONP6KbJxbLlvxgI7CHM91UNG9Sj+PgELqdqUyZP4kBghVHWE7zrrvp867Ztl+xIyg8KOSFU4ngVERW1aHBrjvujXKewKhHttjpWgObgivxkEpGpaZrIzMyk7Owcc+TId3IQKDgti1SLoUOH6VlZ2Xrx4iX8ZcuUppzsTC6riHLOyZNz0ShfvozZvHkTTkR87drVIiYmJs+283YdOvpPnT6ta5omduzYqf/0089ZX83/KmvtuvXeHI9HGIYRjP8X8jKwxO0OIipp4f6GnL4bKhbNGONEpDLGUomoK4BFAGqjgM4glsUeyCo0zRiDYRg0Zuw42rr1Dz3j/Hnj1KmTER6Px1EkpoiIKVKEnE6nwzAMKAqDqrrY2LFjHA6nM6ds2XLqwYN76czZc6JixSIKWcWWvT4/5eR4ERMdrfz+20bes2cvR05ODoDgUXTMk50tHn/8cXNXSori9fpUn88bBoBVrVad/vj9d4qMiAgeXFGIwBGg1x4APRhjp4lIYYHStbcWKFcTVCSiZJuEFqg4yOXVfv0GBGsCMsYoOjpad7vdelRUlFGkSBHN7Q4PrfcrVFUVbrebNm3eHBAla6UxNTVVxMUVF3FxcVS8ePE8MwO3O9yIiIjQAKaHhYUZpUqVMp1OJzmdgRnDe++/f+W9DQUHUhWuJ6KqFq5vu/NtJRPEEtF3kmZUCHECv6bxDh06+gGI8uXL8y/nf52RlZ1z8eLFi1kHDx7K2rz5N++MGTPFU0/11KKjo4Org253OP322+/EOSe/30+cc1q7dg253e4g0RNKluQDBw7Sv/xyPm3cuNm3bfuOi3v3H8jKyfFcmDZ9hkcySecHHtT8fj8XvFD399v3Z6wgojg7rm87oFwmcBPRBNtACtw5PHPmrNmiRUsNgChbtixNnfqBKdcMbMBTUw8ZtWvfYSqKQuHh4bRsWWBlW043R48eFSgZ63BQ1apVzcNHjl5ScNrr9fExY8ea4eHhBIDatr1PO3fufGEGeIhygzxERPOJqIgdx7ctkE01EVEfIrpgDaLATIJUuRkZGaaVnWMCoHLlypuvvvaa8cOPP3l+//13/x9bt/pXrlzlbdaseXC+XrpUKZo+bRrXND/fvGkDj4uLC0p/vXp3iaVLl/vWr9+YtW79+qxly5Z7hg4dZlSoWClQ1cThMPr1729kZWUXZoCHKFdgOBG9Q7mCdXup/csB2daiiagZEf1pDSjfBNN/AvaEz+TVa/SHH35Et5ZhZYDG/jGrV08yHnywixYZGckBUOvWrcySJUvyIkWKiG4PPaSXL1/eQICRQp/l0dHRZvfuDxvJtgKWhST5dpV/hoh62XBaKMQvVLeVAjMETkQlAIwG8Jx1iSNQruyG3k95j06hgwcP6Rs2rnccOHBQZGdl+QGFFS8RF17nzjtFhw4dlIiIcPbSoMHGRx9MDSPrQKkHHnhQW7LkB2dGxgXx64oV4kBqquNMerqXc0KRojFhNWsksWbNm4vKlSq5AARnI4Xg8QvklnDbDGAAY2w7BaRf1jT69wHZbBYF9h0esQtyQYhNYP6dd/8K5RZ5FEREqamH+LN9+uoRERFcUVRRq1ZtDsa40+nkzz//f9qJtDR7A3meJbJ2NxVeTF9KvUZEkyk3wHN72/trBcprEhKJ6GMikurUpAI0C/YsXBmcSU5ebZYsWZIDoKjoaGPevC90j8drfvLJp2ZkIMxM5StUMNatW2/KBBHZVsj+goKE0B3YO4joPhvO/h32/nqA8mqD+4loo51+VMBTRstO8xYtW1rr/BWNNWvWavb7kpNXazVq1NABiLZt7wtucSvkiJ6dozKJaDTZpJ5uYmj3pseQyeJsxpggoggE/IIBAKpYt8jIVoFIgBCghYsW6IcPH+HdunV1V61SRbGXsVVVFadOnRYzZ83UisfFqS+88IKLCieqJxewpBCYCEROxzLGdgC5PlNBv/hKcGsWERBgBBnGtLi/P4AXAJSxbpGMwFCA/bSfXZjf70KAUMIDwCoAbzPG1gNBzXhLHL1bxgBAcBVLkVxPRPEAngfwLICKtltvaNYgy7tdrjwb2dYaCogZZGwByNVkAsCvAD4F8BNjzLTGz25lPP+WMoCEfBghDsDDCNQvborcfkppuuEpZCGAfR3BLu0XAPwMYJqUeCCvBryVcFshMR9GcAFojgAj3AugbMgjHHlNxM0cj5RwSUQ15NoOAN8BWMAYSwWC42NAsALqLYfbigEkhDKC9b84AO0BdAbQAkBiPo/K+0P9hhsdJ9n+yu+hc3QO4AAC9n0BgC2MMc3q+y1X9ZeD25IBJNgkBnbkEVFxAI0BdARQD0ASgNgrNYVcwkm43NjtxGa48mzkLIDdCETufgKQwhjz2PqpIiDttx3hJdzWDGCHKzCDA0ACAkxQB0BN63tlADEInA5+oxE1HwAvgEMISPmf1mcPY+x0SD9V2HIVbvC9hQ7/Ggawg40ZWH7zZgpUwyyKwJSyDIByCDBJPIBoAHEAIhCw33YcEIB0AB4AZxCQ8DQEjtT5G8AFu4Tb3vevIrod/h/IZowqKO7UcQAAAABJRU5ErkJggg==">
+    </div>
+    <div>
+      <h1>Prospección y Altas</h1>
+      <p id="hdrSub">Sincronizado con Terminal...</p>
+    </div>
+    <button type="button" class="sync" id="syncBadge" title="Toca para reintentar sincronización">Local</button>
+  </header>
+
+  <div class="top-tabs" role="tablist" aria-label="Secciones del módulo">
+    <button type="button" id="tabCaptura" role="tab" aria-selected="true">📝 Captura en campo</button>
+    <button type="button" id="tabRegistros" role="tab" aria-selected="false">📋 Registros capturados</button>
+  </div>
+
+  <!-- VISTA 1: FORMULARIO DE CAPTURA -->
+  <main id="v-form">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <p class="hi" id="formTitle">Nuevo Prospecto / Cliente</p>
+      <button type="button" class="btn g sm" id="btnCancelEdit" hidden>Cancelar edición</button>
+    </div>
+    <p class="sub">Captura automática por GPS y alta al padrón de ruta</p>
+
+    <div class="card">
+      <div class="geo-box">
+        <div class="geo-top">
+          <span class="geo-st" id="geoStatus">⏳ Detectando ubicación GPS...</span>
+          <button type="button" class="btn sm" id="btnRefreshGeo">📍 Capturar GPS</button>
+        </div>
+        <div class="f-grid">
+          <div class="f-grp" style="margin:0">
+            <label>Latitud (Auto)</label>
+            <input type="text" id="fLat" inputmode="decimal">
+          </div>
+          <div class="f-grp" style="margin:0">
+            <label>Longitud (Auto)</label>
+            <input type="text" id="fLon" inputmode="decimal">
+          </div>
+        </div>
+      </div>
+
+      <div class="f-grp">
+        <label>Estatus del registro</label>
+        <div class="seg-row" id="segStatus">
+          <button type="button" class="seg-btn prosp" data-val="prospecto">🎯 Prospecto</button>
+          <button type="button" class="seg-btn on nuevo" data-val="cliente_nuevo">✅ Cliente Nuevo</button>
+        </div>
+      </div>
+
+      <div class="f-grid">
+        <div class="f-grp">
+          <label>Ruta asignada *</label>
+          <select id="fRuta"></select>
+        </div>
+        <div class="f-grp">
+          <label>Localidad / Municipio *</label>
+          <input type="text" id="fLocalidad" value="Mazatlán">
+        </div>
+      </div>
+
+      <div class="f-grp">
+        <label>Nombre comercial *</label>
+        <input type="text" id="fNegocio" required>
+      </div>
+
+      <div class="f-grid">
+        <div class="f-grp">
+          <label>Calle: *</label>
+          <input type="text" id="fCalle">
+        </div>
+        <div class="f-grp">
+          <label>Número:</label>
+          <input type="text" id="fNumero">
+        </div>
+      </div>
+
+      <div class="f-grid">
+        <div class="f-grp">
+          <label>Colonia:</label>
+          <input type="text" id="fColonia">
+        </div>
+        <div class="f-grp">
+          <label>Código Postal:</label>
+          <input type="text" id="fCp" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="f-grid">
+        <div class="f-grp">
+          <label>Nombre de contacto</label>
+          <input type="text" id="fContacto">
+        </div>
+        <div class="f-grp">
+          <label>Teléfono / WhatsApp</label>
+          <input type="tel" id="fTelefono" inputmode="tel">
+        </div>
+      </div>
+
+      <div class="f-grp">
+        <label>Días de visita sugeridos</label>
+        <div class="day-checks" id="fDays">
+          <button type="button" class="dchk" data-d="Lu">Lu</button>
+          <button type="button" class="dchk" data-d="Ma">Ma</button>
+          <button type="button" class="dchk" data-d="Mi">Mi</button>
+          <button type="button" class="dchk" data-d="Ju">Ju</button>
+          <button type="button" class="dchk" data-d="Vi">Vi</button>
+          <button type="button" class="dchk" data-d="Sa">Sa</button>
+        </div>
+      </div>
+
+      <div class="photo-box">
+        <div class="photo-top">
+          <span class="photo-lbl">📷 Fotografía de la fachada</span>
+          <div class="photo-acts">
+            <button type="button" class="btn sm" id="btnTakePhoto">Tomar foto</button>
+            <button type="button" class="btn g sm" id="btnPickPhoto">Galería</button>
+          </div>
+        </div>
+        <input type="file" id="fFotoInput" accept="image/*" capture="environment" style="display:none">
+        <input type="file" id="fGalleryInput" accept="image/*" style="display:none">
+        <div class="small" id="photoStatus">Sin fotografía de fachada adjunta</div>
+        <div class="photo-prev-wrap" id="photoPrevWrap">
+          <img id="photoPreview" class="photo-prev" alt="Vista previa de fachada">
+          <button type="button" class="photo-rm" id="btnRemovePhoto">✕ Quitar</button>
+        </div>
+      </div>
+
+      <div class="f-grp">
+        <label>Notas de prospección (opcional)</label>
+        <input type="text" id="fNotas">
+      </div>
+
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button type="button" class="btn g" id="btnClearForm" style="flex:1">Limpiar</button>
+        <button type="button" class="btn" id="btnSaveRecord" style="flex:2">💾 Guardar registro</button>
+      </div>
+      <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span class="small" id="sheetCountsLbl" style="margin:0">Clientes Nuevos: 0 · Prospectos: 0</span>
+        <button type="button" class="btn g sm" id="btnExportSheets">📥 Descargar hojas (.xlsx)</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- VISTA 2: CONSULTA DE REGISTROS CAPTURADOS -->
+  <main id="v-registros" hidden>
+    <p class="hi">Registros capturados</p>
+    <p class="sub">Consulta, edita, elimina o pasa prospectos a clientes nuevos</p>
+    <div class="card">
+      <div class="pc-box" id="pcViewerBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div class="lbl" style="margin:0;color:var(--ink)">Consulta de registros capturados</div>
+          <button type="button" class="mini-lnk" id="btnRefreshPC">↻ Actualizar</button>
+        </div>
+        <div class="pc-tabs" role="group" aria-label="Tipo de registro capturado">
+          <button type="button" id="pcTabNuevos" aria-pressed="true">Clientes nuevos (<span id="pcCntNuevos">0</span>)</button>
+          <button type="button" id="pcTabProsp" aria-pressed="false">Prospectos (<span id="pcCntProsp">0</span>)</button>
+        </div>
+        <div class="pc-filters">
+          <select id="pcRutaFilter" aria-label="Filtrar por ruta">
+            <option value="ALL">Todas las rutas</option>
+            <option value="1">Ruta 1</option>
+            <option value="4">Ruta 4</option>
+            <option value="5">Ruta 5</option>
+            <option value="6">Ruta 6</option>
+            <option value="7">Ruta 7</option>
+            <option value="10">Ruta 10</option>
+            <option value="11">Ruta 11</option>
+            <option value="13">Ruta 13</option>
+            <option value="14">Ruta 14</option>
+            <option value="15">Ruta 15</option>
+          </select>
+          <input type="search" id="pcSearchInp" aria-label="Buscar registro" style="padding:8px 10px;font-size:13px">
+        </div>
+        <div id="pcSummaryLine" class="small" style="margin:0 0 6px"></div>
+        <div id="pcListView" class="pc-list"><div class="small" style="padding:12px">Cargando registros...</div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAsmfS7LGI65Pi5DF2BlPutlohqT9FP7vc",
+  authDomain: "db-ventas-73ba6.firebaseapp.com",
+  projectId: "db-ventas-73ba6",
+  storageBucket: "db-ventas-73ba6.firebasestorage.app",
+  messagingSenderId: "768024116078",
+  appId: "1:768024116078:web:0a0948c0fd0bfb09699f7f",
+  measurementId: "G-QCKWXRHJXK"
+};
+
+var APP_KEY = 'ventas-app-v2';
+var PROSP_KEY = 'prospeccion-clientes-v1';
+var TERM_KEY = 'terminal-estado-v1';
+var SYNC_QUEUE_KEY = 'offline-sync-queue-v1';
+var SHEET_NUEVOS_KEY = 'hoja-clientes-nuevos-v1';
+var SHEET_PROSP_KEY = 'hoja-prospectos-v1';
+var RUTAS_PERMITIDAS = ['1','4','5','6','7','10','11','13','14','15'];
+
+var FB = null;
+var records = [];
+var appClients = [];
+var appLogo = '';
+var clientesNuevosSheet = [];
+var prospectosSheet = [];
+var editingId = null;
+var formStatus = 'cliente_nuevo';
+var currentFachadaFoto = '';
+var MAX_FACHADA_BYTES = 750000;
+var flushingQueue = false;
+
+var $ = function(id){ return document.getElementById(id); };
+var pad = function(n){ return ('0' + n).slice(-2); };
+var kd = function(t){ return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); };
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+function normStr(v){ return v == null ? '' : String(v).trim(); }
+function normNum(v){ if(v == null || v === '') return null; var n = Number(String(v).replace(',', '.').trim()); return isFinite(n) ? n : null; }
+function isAllowedRoute(r){ return RUTAS_PERMITIDAS.indexOf(String(r)) >= 0; }
+function clientKey(c){ return [normStr(c.ruta), normStr(c.nombre || c.negocio).toUpperCase(), normStr(c.calle).toUpperCase(), normStr(c.num || c.numero).toUpperCase(), normStr(c.colonia).toUpperCase()].join('|'); }
+
+function todayDayCode(){
+  var mapD = {1:'Lu', 2:'Ma', 3:'Mi', 4:'Ju', 5:'Vi', 6:'Sa'};
+  return mapD[new Date().getDay()] || 'Lu';
+}
+
+function showToast(msg){
+  var t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(function(){ t.classList.remove('show'); }, 2300);
+}
+
+function setSyncStatus(txt, cls){
+  var b = $('syncBadge');
+  if(!b) return;
+  b.textContent = txt;
+  b.className = 'sync' + (cls ? ' ' + cls : '');
+}
+
+/* ==================== COLA OFFLINE Y SINCRONIZACIÓN AUTOMÁTICA ==================== */
+function getSyncQueue(){
+  try{
+    var q = JSON.parse(localStorage.getItem(SYNC_QUEUE_KEY) || '[]');
+    return Array.isArray(q) ? q : [];
+  }catch(e){ return []; }
+}
+
+function saveSyncQueue(q){
+  try{ localStorage.setItem(SYNC_QUEUE_KEY, JSON.stringify(q)); }catch(e){}
+  updateSyncBadge();
+}
+
+function enqueueSyncTask(task){
+  var q = getSyncQueue();
+  task.opId = task.opId || ('OP_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+  task.createdAt = Date.now();
+  if(task.dedupeKey){
+    q = q.filter(function(item){ return item.dedupeKey !== task.dedupeKey; });
+  }
+  q.push(task);
+  saveSyncQueue(q);
+  if(navigator.onLine && FB){
+    flushSyncQueue(true);
+  }
+}
+
+function updateSyncBadge(){
+  var pending = getSyncQueue().length;
+  var online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
+  if(pending > 0){
+    setSyncStatus((online ? 'Pendiente ' : 'Offline · ') + pending, 'bad');
+  }else if(online && FB){
+    setSyncStatus('En línea', 'ok');
+  }else if(!online){
+    setSyncStatus('Offline (Local)', 'bad');
+  }
+}
+
+/* ==================== FOTOS DE FACHADA → FIREBASE STORAGE ====================
+   Las fotos ya no viajan como base64 dentro de documentos de Firestore (límite de 1 MB por documento).
+   Se suben a Storage (fachadas/<hash>.jpg) y en el documento queda solo el enlace https. */
+var PHOTO_MIN_LEN = 2000;
+var PHOTO_UPLOAD_TIMEOUT_MS = 60000;
+var photoCache = {};
+function isDataImage(v){ return typeof v === 'string' && v.indexOf('data:image/') === 0 && v.length > PHOTO_MIN_LEN; }
+function cloneJson(v){ return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
+function hashStr(s){
+  var h1 = 0x811c9dc5, h2 = 0x1b873593;
+  for(var i = 0; i < s.length; i++){
+    var c = s.charCodeAt(i);
+    h1 ^= c; h1 = Math.imul(h1, 16777619);
+    h2 = Math.imul(h2 ^ c, 0x5bd1e995); h2 ^= h2 >>> 13;
+  }
+  return (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16) + s.length.toString(16);
+}
+function withTimeout(p, ms, label){
+  return Promise.race([p, new Promise(function(_, rej){ setTimeout(function(){ rej(new Error(label || 'timeout')); }, ms); })]);
+}
+async function uploadPhotoDataUrl(dataUrl){
+  var h = hashStr(dataUrl);
+  if(photoCache[h]) return photoCache[h];
+  if(!(window.firebase && firebase.storage)) throw new Error('Firebase Storage no disponible');
+  var ref = firebase.storage().ref('fachadas/' + h + '.jpg');
+  var url = '';
+  try{ url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout'); }catch(e){ url = ''; }   /* ya subida antes */
+  if(!url){
+    var m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,/.exec(dataUrl);
+    await withTimeout(ref.putString(dataUrl, 'data_url', {contentType: (m && m[1]) || 'image/jpeg', cacheControl: 'public,max-age=31536000'}), PHOTO_UPLOAD_TIMEOUT_MS, 'timeout subiendo foto');
+    url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout');
+  }
+  photoCache[h] = url;
+  return url;
+}
+/* Reemplaza (en el mismo objeto) cada data:image/... por su enlace de Storage. Si una subida falla, lanza error y NO sustituye esa foto. */
+async function externalizePhotos(node){
+  if(Array.isArray(node)){
+    for(var i = 0; i < node.length; i++){
+      if(isDataImage(node[i])) node[i] = await uploadPhotoDataUrl(node[i]);
+      else if(node[i] && typeof node[i] === 'object') await externalizePhotos(node[i]);
+    }
+  }else if(node && typeof node === 'object'){
+    var keys = Object.keys(node);
+    for(var j = 0; j < keys.length; j++){
+      var v = node[keys[j]];
+      if(isDataImage(v)) node[keys[j]] = await uploadPhotoDataUrl(v);
+      else if(v && typeof v === 'object') await externalizePhotos(v);
+    }
+  }
+  return node;
+}
+function countDataImages(node){
+  var n = 0;
+  if(Array.isArray(node)){ node.forEach(function(x){ n += isDataImage(x) ? 1 : countDataImages(x); }); }
+  else if(node && typeof node === 'object'){ Object.keys(node).forEach(function(k){ var v = node[k]; n += isDataImage(v) ? 1 : countDataImages(v); }); }
+  return n;
+}
+/* Cambia por su enlace las fotos base64 ya subidas en esta sesión (libera espacio de localStorage). */
+function compactPhotoArray(arr){
+  var changed = false;
+  (arr || []).forEach(function(r){
+    if(r && isDataImage(r.fachadaFoto)){
+      var u = photoCache[hashStr(r.fachadaFoto)];
+      if(u){ r.fachadaFoto = u; changed = true; }
+    }
+  });
+  return changed;
+}
+
+function compactLocalPhotos(){
+  if(compactPhotoArray(records)) saveLocal();
+  var c1 = compactPhotoArray(clientesNuevosSheet), c2 = compactPhotoArray(prospectosSheet);
+  if(c1 || c2) saveParallelSheetsLocal();
+}
+
+/* ==================== OPERACIONES SOBRE app/clients (con transacción) ====================
+   app/clients es un solo documento. Antes cada módulo reescribía el arreglo completo con su copia local, y si dos
+   personas guardaban casi al mismo tiempo una de las altas se perdía. Ahora se envía solo el CAMBIO (alta/edición/
+   baja) y se aplica dentro de una transacción sobre la versión más reciente de la nube. */
+function opSameId(a, b){ return !!a && !!b && String(a) === String(b); }
+function opFindClientIdx(list, nc, oldKey){
+  var i = -1;
+  if(nc && nc.id) i = list.findIndex(function(c){ return c && opSameId(c.id, nc.id); });
+  if(i < 0 && oldKey) i = list.findIndex(function(c){ return c && clientKey(c) === oldKey; });
+  if(i < 0 && nc){ var k = clientKey(nc); i = list.findIndex(function(c){ return c && clientKey(c) === k; }); }
+  return i;
+}
+function applyClientOp(list, op){
+  list = Array.isArray(list) ? list.slice() : [];
+  if(!op) return list;
+  if(op.op === 'upsert' && op.client){
+    var i = opFindClientIdx(list, op.client, op.oldKey);
+    if(i >= 0) list[i] = Object.assign({}, list[i], op.client); else list.unshift(op.client);
+  }else if(op.op === 'delete'){
+    list = list.filter(function(c){
+      return !(c && ((op.id && opSameId(c.id, op.id)) || (op.key && clientKey(c) === op.key)));
+    });
+  }else if(op.op === 'mergeMany' && Array.isArray(op.clients)){
+    if(Array.isArray(op.allowedRoutes)){
+      list = list.filter(function(c){ return c && op.allowedRoutes.indexOf(String(c.ruta)) >= 0; });
+    }
+    var byKey = {}, byId = {};
+    list.forEach(function(c, idx){ if(!c) return; byKey[clientKey(c)] = idx; if(c.id) byId[String(c.id)] = idx; });
+    op.clients.forEach(function(nc){
+      if(!nc) return;
+      var j = (nc.id && byId[String(nc.id)] != null) ? byId[String(nc.id)] : byKey[clientKey(nc)];
+      if(j != null) list[j] = Object.assign({}, list[j], nc);
+      else{ list.push(nc); var n = list.length - 1; byKey[clientKey(nc)] = n; if(nc.id) byId[String(nc.id)] = n; }
+    });
+  }
+  return list;
+}
+function clientsOpKeys(op){
+  var keys = [];
+  if(!op) return keys;
+  if(op.op === 'mergeMany') keys.push('ALL');
+  if(op.client){ if(op.client.id) keys.push('id:' + op.client.id); keys.push('k:' + clientKey(op.client)); }
+  if(op.oldKey) keys.push('k:' + op.oldKey);
+  if(op.key) keys.push('k:' + op.key);
+  if(op.id) keys.push('id:' + op.id);
+  return keys;
+}
+async function runClientsTransaction(op){
+  var ref = FB.doc('app/clients');
+  await FB.runTransaction(async function(tx){
+    var snap = await tx.get(ref);
+    var cur = (snap.exists && Array.isArray(snap.data().clients)) ? snap.data().clients : [];
+    tx.set(ref, {clients: applyClientOp(cur, op), updatedAt: Date.now()}, {merge: true});
+  });
+}
+
+/* Envía un cambio de cliente conservando el orden: si ya hay cambios de clientes pendientes, éste se encola detrás. */
+async function pushClientsOp(op){
+  var task = {kind: 'clientsOp', op: op};
+  if(getSyncQueue().some(function(t){ return t.kind === 'clientsOp'; })){
+    enqueueSyncTask(task);
+    return false;
+  }
+  return await writeWithOfflineQueue(task);
+}
+
+function removeSyncTask(opId){
+  /* relee la cola actual: no pisa tareas que se encolaron mientras se sincronizaba */
+  saveSyncQueue(getSyncQueue().filter(function(it){ return it.opId !== opId; }));
+}
+
+async function executeSyncTask(task){
+  if(!FB) throw new Error('Firestore no inicializado');
+  var kind = task.kind;
+  if(kind === 'setDoc'){
+    var data = await externalizePhotos(cloneJson(task.data));
+    await FB.doc(task.path).set(data, {merge: task.merge !== false});
+  }else if(kind === 'deleteDoc'){
+    await FB.doc(task.path).delete();
+  }else if(kind === 'clientsOp'){
+    var cop = cloneJson(task.op) || {};
+    if(cop.client) await externalizePhotos(cop.client);
+    if(Array.isArray(cop.clients)) await externalizePhotos(cop.clients);
+    await runClientsTransaction(cop);
+  }else if(kind === 'mergeClientInAppClients' || kind === 'upsertClientInAppClients'){
+    /* tareas antiguas: ahora también por transacción y emparejadas por id / clave completa (antes solo ruta+nombre) */
+    var legacyCli = await externalizePhotos(cloneJson(task.client));
+    await runClientsTransaction({op: 'upsert', client: legacyCli});
+  }else if(kind === 'saveAppClientsArray'){
+    var arr = await externalizePhotos(cloneJson(task.clients || []));
+    await FB.doc('app/clients').set({clients: arr, updatedAt: Date.now()}, {merge: true});
+  }else{
+    /* tipo desconocido: se queda en la cola (antes se descartaba en silencio) */
+    throw new Error('Tipo de tarea desconocido: ' + kind);
+  }
+}
+
+async function flushSyncQueue(silent){
+  if(flushingQueue) return;
+  if(!FB || (typeof navigator !== 'undefined' && navigator.onLine === false)){
+    updateSyncBadge();
+    return;
+  }
+  var pending = getSyncQueue();
+  if(!pending.length){
+    updateSyncBadge();
+    return;
+  }
+  flushingQueue = true;
+  var synced = 0;
+  try{
+    var blocked = {};
+    for(var i = 0; i < pending.length; i++){
+      var ckeys = pending[i].kind === 'clientsOp' ? clientsOpKeys(pending[i].op) : null;
+      /* si un cambio de un cliente falló, los siguientes del mismo cliente esperan (se conserva el orden de sus ediciones) */
+      if(ckeys && (blocked['ALL'] || ckeys.some(function(k){ return blocked[k]; }))){
+        ckeys.forEach(function(k){ blocked[k] = 1; });
+        continue;
+      }
+      try{
+        await withTimeout(executeSyncTask(pending[i]), 90000, 'timeout');
+        removeSyncTask(pending[i].opId);
+        synced++;
+      }catch(e){
+        /* la tarea fallida se queda en cola y se reintenta; ya no bloquea a las demás */
+        if(ckeys) ckeys.forEach(function(k){ blocked[k] = 1; });
+      }
+    }
+    if(synced > 0){
+      try{ compactLocalPhotos(); }catch(e){}
+      if(!silent) showToast('✓ ' + synced + ' cambio(s) sincronizado(s)');
+    }
+  }finally{
+    flushingQueue = false;
+    updateSyncBadge();
+  }
+}
+
+async function writeWithOfflineQueue(task){
+  if(!FB || (typeof navigator !== 'undefined' && navigator.onLine === false)){
+    enqueueSyncTask(task);
+    return false;
+  }
+  try{
+    await executeSyncTask(task);
+    updateSyncBadge();
+    return true;
+  }catch(e){
+    enqueueSyncTask(task);
+    return false;
+  }
+}
+
+function openFachadaModal(srcUrl, titleText){
+  if(!srcUrl) return;
+  $('photoModalImg').src = srcUrl;
+  $('photoModalTitle').textContent = titleText || 'Fotografía de fachada';
+  $('photoModal').classList.add('show');
+}
+
+function closeFachadaModal(){
+  $('photoModal').classList.remove('show');
+  $('photoModalImg').removeAttribute('src');
+}
+
+function setFachadaPhoto(dataUrl){
+  currentFachadaFoto = dataUrl || '';
+  var wrap = $('photoPrevWrap');
+  var img = $('photoPreview');
+  var st = $('photoStatus');
+  if(currentFachadaFoto){
+    img.src = currentFachadaFoto;
+    wrap.classList.add('show');
+    var approxKb = Math.round((currentFachadaFoto.length * 3) / 4 / 1024);
+    st.textContent = '✅ Fachada lista (~' + approxKb + ' KB)';
+  }else{
+    img.removeAttribute('src');
+    wrap.classList.remove('show');
+    st.textContent = 'Sin fotografía de fachada adjunta';
+  }
+}
+
+function compressFacadeImage(file, callback){
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    var img = new Image();
+    img.onload = function(){
+      var maxDim = 1024, w = img.width, h = img.height;
+      if(w > maxDim || h > maxDim){
+        if(w >= h){ h = Math.round((h * maxDim) / w); w = maxDim; }
+        else{ w = Math.round((w * maxDim) / h); h = maxDim; }
+      }
+      var canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      var quality = 0.78;
+      var out = canvas.toDataURL('image/jpeg', quality);
+      while(out.length > MAX_FACHADA_BYTES && quality > 0.35){
+        quality -= 0.1;
+        out = canvas.toDataURL('image/jpeg', quality);
+      }
+      callback(out);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function loadLocal(){
+  try{
+    var p = JSON.parse(localStorage.getItem(PROSP_KEY));
+    if(Array.isArray(p)) records = p;
+  }catch(e){}
+  try{
+    var a = JSON.parse(localStorage.getItem(APP_KEY));
+    if(a && typeof a === 'object'){
+      if(Array.isArray(a.clients)) appClients = a.clients;
+      if(a.logo) appLogo = a.logo;
+    }
+  }catch(e){}
+  try{
+    var tr = JSON.parse(localStorage.getItem(TERM_KEY));
+    if(tr && tr.ruta && RUTAS_PERMITIDAS.indexOf(String(tr.ruta)) >= 0){
+      $('fRuta').value = String(tr.ruta);
+    }
+  }catch(e){}
+}
+
+function saveLocal(){
+  try{ localStorage.setItem(PROSP_KEY, JSON.stringify(records)); }catch(e){}
+}
+
+function loadParallelSheetsLocal(){
+  try{
+    var cn = JSON.parse(localStorage.getItem(SHEET_NUEVOS_KEY));
+    if(Array.isArray(cn)) clientesNuevosSheet = cn;
+  }catch(e){}
+  try{
+    var pr = JSON.parse(localStorage.getItem(SHEET_PROSP_KEY));
+    if(Array.isArray(pr)) prospectosSheet = pr;
+  }catch(e){}
+  updateSheetCountsLabel();
+}
+
+function saveParallelSheetsLocal(){
+  try{
+    localStorage.setItem(SHEET_NUEVOS_KEY, JSON.stringify(clientesNuevosSheet));
+    localStorage.setItem(SHEET_PROSP_KEY, JSON.stringify(prospectosSheet));
+  }catch(e){}
+  updateSheetCountsLabel();
+}
+
+function updateSheetCountsLabel(){
+  var el = $('sheetCountsLbl');
+  if(el){
+    el.textContent = 'Clientes Nuevos: ' + clientesNuevosSheet.length + ' · Prospectos: ' + prospectosSheet.length;
+  }
+}
+
+/* ==================== GEOLOCALIZACIÓN AUTOMÁTICA ==================== */
+async function reverseGeocode(lat, lon){
+  var st = $('geoStatus');
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){
+    st.textContent = '✅ GPS guardado offline (verifica dirección manualmente)';
+    return;
+  }
+  st.textContent = '⏳ Extrayendo calle, número, colonia y CP...';
+  try{
+    var url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon) + '&addressdetails=1';
+    var res = await fetch(url, {headers: {'Accept-Language': 'es'}});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    var data = await res.json();
+    var a = (data && data.address) ? data.address : {};
+
+    var calle = a.road || a.pedestrian || a.footway || a.street || a.avenue || '';
+    var numero = a.house_number || '';
+    var colonia = a.neighbourhood || a.suburb || a.residential || a.quarter || a.city_district || '';
+    var cp = a.postcode || '';
+    var loc = a.city || a.town || a.village || a.municipality || '';
+
+    if(calle){ $('fCalle').value = calle; $('fCalle').classList.add('auto-filled'); }
+    if(numero){ $('fNumero').value = numero; $('fNumero').classList.add('auto-filled'); }
+    if(colonia){ $('fColonia').value = colonia; $('fColonia').classList.add('auto-filled'); }
+    if(cp){ $('fCp').value = cp; $('fCp').classList.add('auto-filled'); }
+    if(loc && !$('fLocalidad').value){ $('fLocalidad').value = loc; }
+
+    st.textContent = '✅ Ubicación y domicilio capturados automáticamente';
+  }catch(err){
+    st.textContent = '✅ Coordenadas capturadas (verifica dirección manualmente)';
+  }
+}
+
+function captureGPS(){
+  var st = $('geoStatus');
+  if(!navigator.geolocation){
+    st.textContent = '⚠️ Geolocalización no soportada en este dispositivo';
+    return;
+  }
+  st.textContent = '⏳ Obteniendo coordenadas GPS...';
+  navigator.geolocation.getCurrentPosition(function(pos){
+    var lat = Number(pos.coords.latitude.toFixed(6));
+    var lon = Number(pos.coords.longitude.toFixed(6));
+    $('fLat').value = lat;
+    $('fLon').value = lon;
+    $('fLat').classList.add('auto-filled');
+    $('fLon').classList.add('auto-filled');
+    reverseGeocode(lat, lon);
+  }, function(){
+    st.textContent = '⚠️ Sin señal GPS o permiso denegado';
+  }, {enableHighAccuracy: true, timeout: 10000, maximumAge: 0});
+}
+
+/* ==================== FORMULARIO ==================== */
+function initRouteSelect(){
+  var opts = RUTAS_PERMITIDAS.map(function(r){
+    return '<option value="' + r + '">Ruta ' + r + '</option>';
+  }).join('');
+  $('fRuta').innerHTML = opts;
+  try{
+    var tr = JSON.parse(localStorage.getItem(TERM_KEY));
+    if(tr && tr.ruta && RUTAS_PERMITIDAS.indexOf(String(tr.ruta)) >= 0){
+      $('fRuta').value = String(tr.ruta);
+    }
+  }catch(e){}
+}
+
+function setFormStatus(val){
+  formStatus = val;
+  $('segStatus').querySelectorAll('.seg-btn').forEach(function(b){
+    b.classList.toggle('on', b.dataset.val === val);
+  });
+}
+
+function setFormDays(days){
+  var arr = Array.isArray(days) ? days : [];
+  $('fDays').querySelectorAll('.dchk').forEach(function(b){
+    b.classList.toggle('on', arr.indexOf(b.dataset.d) >= 0);
+  });
+}
+
+function getFormDays(){
+  var arr = [];
+  $('fDays').querySelectorAll('.dchk.on').forEach(function(b){ arr.push(b.dataset.d); });
+  return arr;
+}
+
+function resetForm(autoGeo){
+  editingId = null;
+  $('formTitle').textContent = 'Nuevo Prospecto / Cliente';
+  $('btnCancelEdit').hidden = true;
+  $('btnSaveRecord').textContent = '💾 Guardar registro';
+  setFormStatus('cliente_nuevo');
+  $('fNegocio').value = '';
+  $('fCalle').value = '';
+  $('fNumero').value = '';
+  $('fColonia').value = '';
+  $('fCp').value = '';
+  $('fLocalidad').value = 'Mazatlán';
+  $('fContacto').value = '';
+  $('fTelefono').value = '';
+  $('fNotas').value = '';
+  setFachadaPhoto('');
+  ['fLat','fLon','fCalle','fNumero','fColonia','fCp'].forEach(function(id){
+    $(id).classList.remove('auto-filled');
+  });
+  setFormDays([todayDayCode()]);
+  if(autoGeo) captureGPS();
+}
+
+function formatSheetRow(rec, hojaNombre){
+  return {
+    id: rec.id,
+    hoja: hojaNombre,
+    ruta: String(rec.ruta || '1'),
+    negocio: rec.negocio || '',
+    calle: rec.calle || '',
+    numero: rec.numero || '',
+    colonia: rec.colonia || '',
+    cp: rec.cp || '',
+    localidad: rec.localidad || 'Mazatlán',
+    contacto: rec.contacto || '',
+    telefono: rec.telefono || '',
+    lat: rec.lat != null ? rec.lat : null,
+    lon: rec.lon != null ? rec.lon : null,
+    dias: Array.isArray(rec.dias) ? rec.dias : [],
+    notas: rec.notas || '',
+    fachadaFoto: rec.fachadaFoto || '',
+    fechaAlta: rec.fechaAlta || kd(new Date()),
+    updatedAt: rec.updatedAt || Date.now()
+  };
+}
+
+function saveAppClientsLocal(nextClients){
+  appClients = nextClients;
+  try{
+    var rawApp = {name:'Terminal de Ruta', user:'equipo', logo:'', metas:{}, sales:{}, sku:{}, off:[], clients:[]};
+    var parsed = JSON.parse(localStorage.getItem(APP_KEY));
+    if(parsed && typeof parsed === 'object') rawApp = Object.assign(rawApp, parsed);
+    rawApp.clients = nextClients;
+    localStorage.setItem(APP_KEY, JSON.stringify(rawApp));
+  }catch(e){}
+}
+
+async function addToTerminalRouteBase(rec){
+  var rutaStr = String(rec.ruta || '1');
+  var newClient = {
+    ruta: rutaStr,
+    nombre: rec.negocio,
+    calle: rec.calle || '',
+    num: rec.numero || '',
+    colonia: rec.colonia || '',
+    cp: rec.cp || '',
+    localidad: rec.localidad || 'Mazatlán',
+    contacto: rec.contacto || '',
+    telefono: rec.telefono || '',
+    lat: rec.lat,
+    lon: rec.lon,
+    dias: Array.isArray(rec.dias) ? rec.dias : [],
+    fachadaFoto: rec.fachadaFoto || '',
+    clienteNuevo: true,
+    fechaAlta: rec.fechaAlta || kd(new Date())
+  };
+
+  var upOp = {op: 'upsert', client: newClient};
+  saveAppClientsLocal(applyClientOp(appClients, upOp));
+  await pushClientsOp(upOp);
+}
+
+async function saveParallelSheetsAndTerminal(rec){
+  var isClientNew = rec.estatus === 'cliente_nuevo';
+
+  if(isClientNew){
+    var rowNew = formatSheetRow(rec, 'Clientes Nuevos');
+    clientesNuevosSheet = clientesNuevosSheet.filter(function(x){ return x.id !== rec.id; });
+    clientesNuevosSheet.unshift(rowNew);
+    prospectosSheet = prospectosSheet.filter(function(x){ return x.id !== rec.id; });
+  }else{
+    var rowProsp = formatSheetRow(rec, 'Prospectos');
+    prospectosSheet = prospectosSheet.filter(function(x){ return x.id !== rec.id; });
+    prospectosSheet.unshift(rowProsp);
+  }
+  saveParallelSheetsLocal();
+
+  var idx = records.findIndex(function(x){ return x.id === rec.id; });
+  if(idx >= 0) records[idx] = rec;
+  else records.unshift(rec);
+  saveLocal();
+
+  await writeWithOfflineQueue({
+    kind: 'setDoc',
+    path: 'prospeccion/' + rec.id,
+    data: rec,
+    merge: true,
+    dedupeKey: 'prosp_' + rec.id
+  });
+
+  if(isClientNew){
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'clientes_nuevos/' + rec.id,
+      data: formatSheetRow(rec, 'Clientes Nuevos'),
+      merge: true,
+      dedupeKey: 'cn_' + rec.id
+    });
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/clientes_nuevos',
+      data: {hoja: 'Clientes Nuevos', rows: clientesNuevosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_cn'
+    });
+    await addToTerminalRouteBase(rec);
+  }else{
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'prospectos/' + rec.id,
+      data: formatSheetRow(rec, 'Prospectos'),
+      merge: true,
+      dedupeKey: 'pr_' + rec.id
+    });
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/prospectos',
+      data: {hoja: 'Prospectos', rows: prospectosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_pr'
+    });
+  }
+}
+
+function downloadParallelSheetsExcel(){
+  if(typeof XLSX === 'undefined'){
+    alert('Librería Excel no disponible.');
+    return;
+  }
+  var mapRow = function(r, idx){
+    return {
+      'No.': idx + 1,
+      'Fecha Alta': r.fechaAlta || '',
+      'Ruta': 'Ruta ' + (r.ruta || '1'),
+      'Negocio': r.negocio || '',
+      'Calle': r.calle || '',
+      'Numero': r.numero || '',
+      'Colonia': r.colonia || '',
+      'Codigo Postal': r.cp || '',
+      'Localidad': r.localidad || '',
+      'Contacto': r.contacto || '',
+      'Telefono': r.telefono || '',
+      'Dias Visita': Array.isArray(r.dias) ? r.dias.join(', ') : '',
+      'Latitud': r.lat != null ? r.lat : '',
+      'Longitud': r.lon != null ? r.lon : '',
+      'Notas': r.notas || '',
+      'Foto Fachada': r.fachadaFoto ? 'Adjunta' : 'No'
+    };
+  };
+  var wb = XLSX.utils.book_new();
+  var wsNuevos = XLSX.utils.json_to_sheet(
+    clientesNuevosSheet.length ? clientesNuevosSheet.map(mapRow) : [{'Info': 'Sin registros en Clientes Nuevos'}]
+  );
+  var wsProspectos = XLSX.utils.json_to_sheet(
+    prospectosSheet.length ? prospectosSheet.map(mapRow) : [{'Info': 'Sin registros en Prospectos'}]
+  );
+  XLSX.utils.book_append_sheet(wb, wsNuevos, 'Clientes Nuevos');
+  XLSX.utils.book_append_sheet(wb, wsProspectos, 'Prospectos');
+  XLSX.writeFile(wb, 'Clientes_Nuevos_y_Prospectos_' + kd(new Date()) + '.xlsx');
+  showToast('Excel descargado');
+}
+
+$('syncBadge').onclick = function(){ flushSyncQueue(false); };
+$('btnRefreshGeo').onclick = captureGPS;
+$('btnCancelEdit').onclick = function(){ resetForm(true); };
+$('btnClearForm').onclick = function(){ resetForm(true); };
+$('btnExportSheets').onclick = downloadParallelSheetsExcel;
+$('btnTakePhoto').onclick = function(){ $('fFotoInput').click(); };
+$('btnPickPhoto').onclick = function(){ $('fGalleryInput').click(); };
+$('photoPreview').onclick = function(){
+  if(!currentFachadaFoto) return;
+  var biz = normStr($('fNegocio').value);
+  openFachadaModal(currentFachadaFoto, biz ? ('Fachada · ' + biz) : 'Fotografía de fachada');
+};
+$('btnClosePhotoModal').onclick = closeFachadaModal;
+$('photoModal').onclick = function(e){
+  if(e.target === $('photoModal')) closeFachadaModal();
+};
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && $('photoModal').classList.contains('show')){
+    closeFachadaModal();
+  }
+});
+$('btnRemovePhoto').onclick = function(){
+  $('fFotoInput').value = '';
+  $('fGalleryInput').value = '';
+  setFachadaPhoto('');
+};
+$('fFotoInput').onchange = function(){
+  if(this.files && this.files[0]){
+    compressFacadeImage(this.files[0], function(dataUrl){ setFachadaPhoto(dataUrl); });
+  }
+};
+$('fGalleryInput').onchange = function(){
+  if(this.files && this.files[0]){
+    compressFacadeImage(this.files[0], function(dataUrl){ setFachadaPhoto(dataUrl); });
+  }
+};
+
+$('segStatus').onclick = function(e){
+  var b = e.target.closest('.seg-btn');
+  if(b) setFormStatus(b.dataset.val);
+};
+
+$('fDays').onclick = function(e){
+  var b = e.target.closest('.dchk');
+  if(b) b.classList.toggle('on');
+};
+
+$('btnSaveRecord').onclick = async function(){
+  var negocio = normStr($('fNegocio').value);
+  if(!negocio){
+    alert('Por favor ingresa el nombre del negocio a prospectar.');
+    $('fNegocio').focus();
+    return;
+  }
+  var ruta = normStr($('fRuta').value) || '1';
+  var rec = {
+    id: editingId || ('PR_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    estatus: formStatus,
+    ruta: ruta,
+    negocio: negocio,
+    calle: normStr($('fCalle').value),
+    numero: normStr($('fNumero').value),
+    colonia: normStr($('fColonia').value),
+    cp: normStr($('fCp').value),
+    localidad: normStr($('fLocalidad').value) || 'Mazatlán',
+    contacto: normStr($('fContacto').value),
+    telefono: normStr($('fTelefono').value),
+    lat: normNum($('fLat').value),
+    lon: normNum($('fLon').value),
+    dias: getFormDays(),
+    notas: normStr($('fNotas').value),
+    fachadaFoto: currentFachadaFoto || '',
+    fechaAlta: editingId
+      ? ((records.find(function(x){ return x.id === editingId; }) || {}).fechaAlta || kd(new Date()))
+      : kd(new Date()),
+    updatedAt: Date.now()
+  };
+
+  await saveParallelSheetsAndTerminal(rec);
+  var pending = getSyncQueue().length;
+  if(editingId){
+    showToast(pending ? 'Actualizado offline (pendiente sync)' : 'Registro actualizado');
+  }else if(rec.estatus === 'cliente_nuevo'){
+    showToast(pending ? 'Guardado offline · Sincronizará al volver red' : '✅ Agregado a Ruta ' + ruta + ' y hoja Clientes Nuevos');
+  }else{
+    showToast(pending ? 'Prospecto guardado offline' : '🎯 Guardado en hoja Prospectos');
+  }
+  resetForm(true);
+};
+
+var PC_STATE = {tab:'nuevos', ruta:'ALL', q:'', nuevos:[], prospectos:[], loading:false, editingKey:null, _shown:[], _targetItem:null};
+
+function parseDiasField(rawDias){
+  if(Array.isArray(rawDias)){
+    return rawDias.map(function(d){
+      var s = normStr(d).slice(0,2).toLowerCase();
+      return s==='lu'?'Lu':s==='ma'?'Ma':(s==='mi'||s==='mí')?'Mi':s==='ju'?'Ju':s==='vi'?'Vi':(s==='sa'||s==='sá')?'Sa':'';
+    }).filter(Boolean);
+  }
+  if(typeof rawDias==='string' && rawDias.trim()){
+    return rawDias.split(/[,;|/\s]+/).map(function(d){
+      var s = normStr(d).slice(0,2).toLowerCase();
+      return s==='lu'?'Lu':s==='ma'?'Ma':(s==='mi'||s==='mí')?'Mi':s==='ju'?'Ju':s==='vi'?'Vi':(s==='sa'||s==='sá')?'Sa':'';
+    }).filter(Boolean);
+  }
+  return [];
+}
+
+function buildClienteNuevoStruct(item){
+  var rk = String(item.ruta || '1');
+  if(!isAllowedRoute(rk)) rk = '1';
+  var dias = Array.isArray(item.dias) ? item.dias.filter(function(d){ return ['Lu','Ma','Mi','Ju','Vi','Sa'].indexOf(d) >= 0; }) : [];
+  return {
+    ruta: rk,
+    nombre: normStr(item.nombre || item.negocio),
+    calle: normStr(item.calle),
+    num: normStr(item.num || item.numero),
+    colonia: normStr(item.colonia),
+    cp: normStr(item.cp),
+    contacto: normStr(item.contacto),
+    telefono: normStr(item.telefono),
+    lat: item.lat !== undefined ? normNum(item.lat) : null,
+    lon: item.lon !== undefined ? normNum(item.lon) : null,
+    fachadaFoto: normStr(item.fachadaFoto),
+    dias: dias,
+    clienteNuevo: true,
+    fechaAlta: normStr(item.fechaAlta) || kd(new Date())
+  };
+}
+
+function pcRecordKey(item, isNuevo){
+  if(item && item.id) return (isNuevo ? 'N:' : 'P:') + String(item.id);
+  return (isNuevo ? 'N:' : 'P:') + clientKey(item || {});
+}
+
+async function fetchProspeccionYClientes(){
+  var nuevosMap = {};
+  var prospMap = {};
+
+  (appClients || []).forEach(function(c){
+    if(c && isAllowedRoute(c.ruta) && (c.clienteNuevo || normStr(c['CLIENTE NUEVO']))){
+      var cn = buildClienteNuevoStruct(c);
+      nuevosMap[clientKey(cn)] = cn;
+    }
+  });
+
+  (clientesNuevosSheet || []).forEach(function(nc){
+    if(nc && isAllowedRoute(nc.ruta)){
+      var cn = buildClienteNuevoStruct(nc);
+      nuevosMap[clientKey(cn)] = cn;
+    }
+  });
+
+  (prospectosSheet || []).forEach(function(ps){
+    if(ps && isAllowedRoute(ps.ruta)){
+      var pRec = {
+        id: normStr(ps.id || ''),
+        ruta: String(ps.ruta || '1'),
+        nombre: normStr(ps.negocio || ps.nombre),
+        calle: normStr(ps.calle),
+        num: normStr(ps.numero || ps.num),
+        colonia: normStr(ps.colonia),
+        cp: normStr(ps.cp),
+        contacto: normStr(ps.contacto),
+        telefono: normStr(ps.telefono),
+        lat: ps.lat != null ? normNum(ps.lat) : null,
+        lon: ps.lon != null ? normNum(ps.lon) : null,
+        fachadaFoto: normStr(ps.fachadaFoto),
+        dias: parseDiasField(ps.dias),
+        fechaAlta: normStr(ps.fechaAlta) || kd(new Date()),
+        notas: normStr(ps.notas),
+        estatus: 'Prospecto',
+        esProspecto: true,
+        clienteNuevo: false
+      };
+      if(pRec.nombre) prospMap[pRec.id || clientKey(pRec)] = pRec;
+    }
+  });
+
+  (records || []).forEach(function(r){
+    if(!r || !isAllowedRoute(r.ruta)) return;
+    var nom = normStr(r.negocio || r.nombre);
+    if(!nom) return;
+    if(r.estatus === 'cliente_nuevo'){
+      var cn = buildClienteNuevoStruct(Object.assign({}, r, {nombre: nom}));
+      nuevosMap[clientKey(cn)] = cn;
+    }else{
+      var pr = {
+        id: normStr(r.id || ''),
+        ruta: String(r.ruta || '1'),
+        nombre: nom,
+        calle: normStr(r.calle),
+        num: normStr(r.numero || r.num),
+        colonia: normStr(r.colonia),
+        cp: normStr(r.cp),
+        contacto: normStr(r.contacto),
+        telefono: normStr(r.telefono),
+        lat: r.lat != null ? normNum(r.lat) : null,
+        lon: r.lon != null ? normNum(r.lon) : null,
+        fachadaFoto: normStr(r.fachadaFoto),
+        dias: parseDiasField(r.dias),
+        fechaAlta: normStr(r.fechaAlta) || kd(new Date()),
+        notas: normStr(r.notas),
+        estatus: 'Prospecto',
+        esProspecto: true,
+        clienteNuevo: false
+      };
+      prospMap[pr.id || clientKey(pr)] = pr;
+    }
+  });
+
+  if(FB && (typeof navigator === 'undefined' || navigator.onLine !== false)){
+    try{
+      var snapC = await FB.doc('app/clients').get();
+      if(snapC.exists && Array.isArray(snapC.data().clients)){
+        appClients = snapC.data().clients;
+        appClients.forEach(function(c){
+          if(c && isAllowedRoute(c.ruta) && (c.clienteNuevo || normStr(c['CLIENTE NUEVO']))){
+            var cn = buildClienteNuevoStruct(c);
+            nuevosMap[clientKey(cn)] = cn;
+          }
+        });
+      }
+    }catch(e){}
+
+    try{
+      var qsCN = await FB.collection('clientes_nuevos').get();
+      qsCN.forEach(function(doc){
+        var d = doc.data() || {};
+        if(isAllowedRoute(d.ruta)){
+          var cn = buildClienteNuevoStruct(Object.assign({}, d, {id: d.id || doc.id}));
+          if(cn.nombre) nuevosMap[clientKey(cn)] = cn;
+        }
+      });
+    }catch(e){}
+
+    try{
+      var qsP = await FB.collection('prospectos').get();
+      qsP.forEach(function(doc){
+        var d = doc.data() || {};
+        var rk = String(d.ruta || '1');
+        var nom = normStr(d.negocio || d.nombre);
+        if(nom && isAllowedRoute(rk)){
+          var pr = {
+            id: normStr(d.id || doc.id),
+            ruta: rk,
+            nombre: nom,
+            calle: normStr(d.calle),
+            num: normStr(d.numero || d.num),
+            colonia: normStr(d.colonia),
+            cp: normStr(d.cp),
+            contacto: normStr(d.contacto),
+            telefono: normStr(d.telefono),
+            lat: d.lat != null ? normNum(d.lat) : null,
+            lon: d.lon != null ? normNum(d.lon) : null,
+            fachadaFoto: normStr(d.fachadaFoto),
+            dias: parseDiasField(d.dias),
+            fechaAlta: normStr(d.fechaAlta) || kd(new Date()),
+            notas: normStr(d.notas),
+            estatus: 'Prospecto',
+            esProspecto: true,
+            clienteNuevo: false
+          };
+          prospMap[pr.id || clientKey(pr)] = pr;
+        }
+      });
+    }catch(e){}
+  }
+
+  return {
+    clientesNuevos: Object.keys(nuevosMap).map(function(k){ return nuevosMap[k]; }),
+    prospectos: Object.keys(prospMap).map(function(k){ return prospMap[k]; })
+  };
+}
+
+async function refreshPCViewer(fetchRemote){
+  if(PC_STATE.loading) return;
+  PC_STATE.loading = true;
+  try{
+    var modData = fetchRemote !== false
+      ? await fetchProspeccionYClientes()
+      : {prospectos: PC_STATE.prospectos, clientesNuevos: PC_STATE.nuevos};
+    var sortFn = function(a, b){
+      var ra = parseInt(a.ruta, 10) || 999, rb = parseInt(b.ruta, 10) || 999;
+      if(ra !== rb) return ra - rb;
+      return normStr(a.nombre).localeCompare(normStr(b.nombre), 'es');
+    };
+    PC_STATE.nuevos = (modData.clientesNuevos || []).slice().sort(sortFn);
+    PC_STATE.prospectos = (modData.prospectos || []).slice().sort(sortFn);
+    renderPCViewer();
+  }catch(e){
+    var lv = $('pcListView');
+    if(lv) lv.innerHTML = '<div class="small bad" style="padding:12px">No se pudieron consultar los registros.</div>';
+  }finally{
+    PC_STATE.loading = false;
+  }
+}
+
+async function persistProspOrNuevoChange(listType, updatedItem, isDelete){
+  var target = PC_STATE._targetItem;
+  if(listType === 'nuevos'){
+    var cliOp = null;
+    if(isDelete){
+      if(target) cliOp = {op: 'delete', key: clientKey(target), id: target.id || ''};
+    }else if(updatedItem){
+      cliOp = {op: 'upsert', client: buildClienteNuevoStruct(updatedItem), oldKey: target ? clientKey(target) : ''};
+    }
+    if(cliOp){
+      saveAppClientsLocal(applyClientOp(appClients || [], cliOp));
+      await pushClientsOp(cliOp);
+    }
+
+    clientesNuevosSheet = clientesNuevosSheet.filter(function(x){
+      if(!target) return true;
+      return clientKey(x) !== clientKey(target);
+    });
+    if(!isDelete && updatedItem){
+      clientesNuevosSheet.unshift(formatSheetRow(Object.assign({}, updatedItem, {negocio: updatedItem.nombre, numero: updatedItem.num}), 'Clientes Nuevos'));
+    }
+
+    records = records.filter(function(r){
+      if(!target) return true;
+      if(target.id && r.id && String(r.id) === String(target.id)) return false;
+      return clientKey(r) === clientKey(target) && r.estatus === 'cliente_nuevo';
+    });
+    if(!isDelete && updatedItem){
+      var rNew = {
+        id: (target && target.id) || (updatedItem.id) || ('CN_' + Date.now()),
+        estatus: 'cliente_nuevo',
+        ruta: String(updatedItem.ruta || '1'),
+        negocio: updatedItem.nombre,
+        calle: updatedItem.calle || '',
+        numero: updatedItem.num || '',
+        colonia: updatedItem.colonia || '',
+        cp: updatedItem.cp || '',
+        contacto: updatedItem.contacto || '',
+        telefono: updatedItem.telefono || '',
+        lat: updatedItem.lat != null ? updatedItem.lat : null,
+        lon: updatedItem.lon != null ? updatedItem.lon : null,
+        fachadaFoto: updatedItem.fachadaFoto || '',
+        dias: Array.isArray(updatedItem.dias) ? updatedItem.dias : [],
+        notas: updatedItem.notas || '',
+        fechaAlta: updatedItem.fechaAlta || kd(new Date()),
+        updatedAt: Date.now()
+      };
+      records.unshift(rNew);
+    }
+    saveLocal();
+    saveParallelSheetsLocal();
+
+    var targetId = (target && target.id) || (updatedItem && updatedItem.id) || '';
+    if(isDelete && targetId){
+      /* cancela altas/ediciones pendientes de este registro: si no, podrían recrearlo después del borrado */
+      saveSyncQueue(getSyncQueue().filter(function(op){ return op.dedupeKey !== 'cn_' + String(targetId) && op.dedupeKey !== 'prosp_' + String(targetId); }));
+      await writeWithOfflineQueue({
+        kind: 'deleteDoc',
+        path: 'clientes_nuevos/' + String(targetId),
+        dedupeKey: 'del_cn_' + String(targetId)
+      });
+      /* también el registro espejo: antes quedaba y el cliente reaparecía en las listas y en "Descargar base" */
+      await writeWithOfflineQueue({
+        kind: 'deleteDoc',
+        path: 'prospeccion/' + String(targetId),
+        dedupeKey: 'del_prosp_' + String(targetId)
+      });
+    }else if(updatedItem){
+      var docId = targetId || ('CN_' + Date.now());
+      await writeWithOfflineQueue({
+        kind: 'setDoc',
+        path: 'clientes_nuevos/' + String(docId),
+        data: Object.assign({}, updatedItem, {id: docId, tipo: 'cliente_nuevo', clienteNuevo: true, updatedAt: Date.now()}),
+        merge: true,
+        dedupeKey: 'cn_' + String(docId)
+      });
+      /* mantiene también el registro espejo en prospeccion/{id}: antes quedaba con los datos viejos y duplicaba al cliente */
+      if(typeof rNew !== 'undefined' && rNew){
+        await writeWithOfflineQueue({
+          kind: 'setDoc',
+          path: 'prospeccion/' + String(docId),
+          data: Object.assign({}, rNew, {id: docId}),
+          merge: true,
+          dedupeKey: 'prosp_' + String(docId)
+        });
+      }
+    }
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/clientes_nuevos',
+      data: {hoja: 'Clientes Nuevos', rows: clientesNuevosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_cn'
+    });
+  }else{
+    var nextProsp = PC_STATE.prospectos.filter(function(p){
+      if(!target) return true;
+      if(target.id && p.id) return String(p.id) !== String(target.id);
+      return clientKey(p) !== clientKey(target);
+    });
+    if(!isDelete && updatedItem){
+      nextProsp.unshift(Object.assign({}, updatedItem, {esProspecto: true, clienteNuevo: false, estatus: updatedItem.estatus || 'Prospecto'}));
+    }
+    PC_STATE.prospectos = nextProsp;
+
+    prospectosSheet = prospectosSheet.filter(function(x){
+      if(!target) return true;
+      if(target.id && x.id) return String(x.id) !== String(target.id);
+      return clientKey(x) !== clientKey(target);
+    });
+    if(!isDelete && updatedItem){
+      prospectosSheet.unshift(formatSheetRow(Object.assign({}, updatedItem, {id: updatedItem.id || ('PR_' + Date.now()), negocio: updatedItem.nombre, numero: updatedItem.num}), 'Prospectos'));
+    }
+
+    records = records.filter(function(r){
+      if(!target) return true;
+      if(target.id && r.id) return String(r.id) !== String(target.id);
+      return clientKey(r) === clientKey(target) && r.estatus !== 'cliente_nuevo';
+    });
+    if(!isDelete && updatedItem){
+      records.unshift({
+        id: updatedItem.id || ('PR_' + Date.now()),
+        estatus: 'prospecto',
+        ruta: String(updatedItem.ruta || '1'),
+        negocio: updatedItem.nombre,
+        calle: updatedItem.calle || '',
+        numero: updatedItem.num || '',
+        colonia: updatedItem.colonia || '',
+        cp: updatedItem.cp || '',
+        contacto: updatedItem.contacto || '',
+        telefono: updatedItem.telefono || '',
+        lat: updatedItem.lat != null ? updatedItem.lat : null,
+        lon: updatedItem.lon != null ? updatedItem.lon : null,
+        fachadaFoto: updatedItem.fachadaFoto || '',
+        dias: Array.isArray(updatedItem.dias) ? updatedItem.dias : [],
+        notas: updatedItem.notas || '',
+        fechaAlta: updatedItem.fechaAlta || kd(new Date()),
+        updatedAt: Date.now()
+      });
+    }
+    saveLocal();
+    saveParallelSheetsLocal();
+
+    var pId = (target && target.id) || (updatedItem && updatedItem.id) || '';
+    if(isDelete && pId){
+      await writeWithOfflineQueue({kind: 'deleteDoc', path: 'prospectos/' + String(pId), dedupeKey: 'del_pr_' + String(pId)});
+      await writeWithOfflineQueue({kind: 'deleteDoc', path: 'prospeccion/' + String(pId), dedupeKey: 'del_prosp_' + String(pId)});
+    }else if(updatedItem){
+      var docPId = pId || ('PR_' + Date.now());
+      var payloadP = Object.assign({}, updatedItem, {
+        id: docPId,
+        negocio: updatedItem.nombre,
+        numero: updatedItem.num,
+        estatus: 'prospecto',
+        esProspecto: true,
+        clienteNuevo: false,
+        updatedAt: Date.now()
+      });
+      await writeWithOfflineQueue({kind: 'setDoc', path: 'prospectos/' + String(docPId), data: payloadP, merge: true, dedupeKey: 'pr_' + String(docPId)});
+      await writeWithOfflineQueue({kind: 'setDoc', path: 'prospeccion/' + String(docPId), data: payloadP, merge: true, dedupeKey: 'prosp_' + String(docPId)});
+    }
+    await writeWithOfflineQueue({
+      kind: 'setDoc',
+      path: 'hojas_prospeccion/prospectos',
+      data: {hoja: 'Prospectos', rows: prospectosSheet, updatedAt: Date.now()},
+      merge: true,
+      dedupeKey: 'hoja_pr'
+    });
+  }
+}
+
+async function promoteProspectoToClienteNuevo(item){
+  if(!item) return;
+  var newCli = buildClienteNuevoStruct(Object.assign({}, item, {clienteNuevo: true, fechaAlta: item.fechaAlta || kd(new Date())}));
+  var promoOp = {op: 'upsert', client: newCli};
+  saveAppClientsLocal(applyClientOp(appClients || [], promoOp));
+  await pushClientsOp(promoOp);
+
+  var rowNew = formatSheetRow(Object.assign({}, item, {negocio: newCli.nombre, numero: newCli.num, clienteNuevo: true}), 'Clientes Nuevos');
+  clientesNuevosSheet = clientesNuevosSheet.filter(function(x){ return clientKey(x) !== clientKey(newCli); });
+  clientesNuevosSheet.unshift(rowNew);
+
+  PC_STATE._targetItem = item;
+  await persistProspOrNuevoChange('prospectos', null, true);
+  PC_STATE._targetItem = null;
+
+  records = records.filter(function(r){
+    if(item.id && r.id && String(r.id) === String(item.id)) return false;
+    return clientKey(r) === clientKey(item);
+  });
+  var cnId = item.id ? ('CN_' + String(item.id).replace(/^PR_/i, '')) : ('CN_' + Date.now());
+  records.unshift(Object.assign({}, item, {
+    id: cnId,
+    estatus: 'cliente_nuevo',
+    negocio: newCli.nombre,
+    numero: newCli.num,
+    updatedAt: Date.now()
+  }));
+  saveLocal();
+  saveParallelSheetsLocal();
+
+  await writeWithOfflineQueue({
+    kind: 'setDoc',
+    path: 'clientes_nuevos/' + cnId,
+    data: Object.assign({}, newCli, {id: cnId, tipo: 'cliente_nuevo', estatus: 'Cliente Nuevo', updatedAt: Date.now()}),
+    merge: true,
+    dedupeKey: 'cn_' + cnId
+  });
+  await writeWithOfflineQueue({
+    kind: 'setDoc',
+    path: 'hojas_prospeccion/clientes_nuevos',
+    data: {hoja: 'Clientes Nuevos', rows: clientesNuevosSheet, updatedAt: Date.now()},
+    merge: true,
+    dedupeKey: 'hoja_cn'
+  });
+
+  PC_STATE.editingKey = null;
+  await refreshPCViewer(false);
+  showToast('"' + (newCli.nombre || 'Registro') + '" agregado como Cliente Nuevo');
+}
+
+function renderPCViewer(){
+  var cntN = $('pcCntNuevos'), cntP = $('pcCntProsp');
+  if(cntN) cntN.textContent = PC_STATE.nuevos.length;
+  if(cntP) cntP.textContent = PC_STATE.prospectos.length;
+
+  var isN = PC_STATE.tab === 'nuevos';
+  if($('pcTabNuevos')) $('pcTabNuevos').setAttribute('aria-pressed', isN);
+  if($('pcTabProsp')) $('pcTabProsp').setAttribute('aria-pressed', !isN);
+
+  var src = isN ? PC_STATE.nuevos : PC_STATE.prospectos;
+  var q = normStr(PC_STATE.q).toLowerCase();
+  var rf = PC_STATE.ruta;
+
+  var filtered = src.filter(function(item){
+    if(rf && rf !== 'ALL' && String(item.ruta) !== String(rf)) return false;
+    if(!q) return true;
+    var hay = [item.nombre, item.calle, item.num, item.colonia, item.contacto, item.telefono, item.giro, item.vendedor, item.estatus, item.notas].join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+
+  var sumEl = $('pcSummaryLine');
+  if(sumEl){
+    sumEl.textContent = 'Mostrando ' + filtered.length + ' de ' + src.length + (isN ? ' cliente(s) nuevo(s)' : ' prospecto(s)') + (rf !== 'ALL' ? ' en Ruta ' + rf : '') + '.';
+  }
+
+  var lv = $('pcListView');
+  if(!lv) return;
+  if(!filtered.length){
+    lv.innerHTML = '<div class="small" style="padding:12px">No hay registros que coincidan con el filtro seleccionado.</div>';
+    return;
+  }
+
+  PC_STATE._shown = filtered;
+
+  lv.innerHTML = filtered.map(function(it, idx){
+    var dir = [it.calle, it.num, it.colonia].filter(Boolean).join(' ');
+    var diasStr = Array.isArray(it.dias) && it.dias.length ? 'Días: ' + it.dias.join(', ') : '';
+    var metaParts = [
+      dir,
+      it.contacto ? ('Contacto: ' + it.contacto) : '',
+      it.telefono ? ('Tel: ' + it.telefono) : '',
+      it.giro ? ('Giro: ' + it.giro) : '',
+      diasStr,
+      it.fechaAlta ? ('Alta: ' + it.fechaAlta) : '',
+      it.notas ? ('Obs: ' + it.notas) : ''
+    ].filter(Boolean);
+
+    var rKey = pcRecordKey(it, isN);
+    var isEditing = PC_STATE.editingKey === rKey;
+    var rutaOpts = RUTAS_PERMITIDAS.map(function(r){
+      return '<option value="' + r + '"' + (String(it.ruta) === String(r) ? ' selected' : '') + '>Ruta ' + r + '</option>';
+    }).join('');
+    var diasVal = Array.isArray(it.dias) ? it.dias.join(', ') : '';
+
+    var editFormHtml = '';
+    if(isEditing){
+      editFormHtml = '<div class="pc-edit-box">'
+        + '<div class="pc-edit-grid">'
+        + '<input type="text" data-ef="nombre" value="' + esc(it.nombre) + '">'
+        + '<select data-ef="ruta">' + rutaOpts + '</select>'
+        + '<input type="text" data-ef="calle" value="' + esc(it.calle || '') + '">'
+        + '<input type="text" data-ef="num" value="' + esc(it.num || '') + '">'
+        + '<input type="text" data-ef="colonia" value="' + esc(it.colonia || '') + '">'
+        + '<input type="text" data-ef="cp" value="' + esc(it.cp || '') + '">'
+        + '<input type="text" data-ef="contacto" value="' + esc(it.contacto || '') + '">'
+        + '<input type="text" data-ef="telefono" value="' + esc(it.telefono || '') + '">'
+        + '<input type="text" data-ef="dias" value="' + esc(diasVal) + '">'
+        + '<input type="text" data-ef="notas" value="' + esc(it.notas || '') + '">'
+        + '</div>'
+        + '<div class="pc-edit-btns">'
+        + '<button type="button" class="mini-lnk ok" data-pcact="save" data-pidx="' + idx + '">✓ Guardar</button>'
+        + '<button type="button" class="mini-lnk" data-pcact="cancel">Cancelar</button>'
+        + '</div>'
+        + '</div>';
+    }
+
+    var addClientBtn = !isN ? '<button type="button" class="mini-lnk ok" data-pcact="addcli" data-pidx="' + idx + '">+ Cliente nuevo</button>' : '';
+    var thumbHtml = it.fachadaFoto
+      ? '<button type="button" class="pc-thumb-wrap" data-pcact="zoom" data-pidx="' + idx + '" title="Ampliar fotografía de fachada" aria-label="Ampliar fotografía de fachada de ' + esc(it.nombre) + '">'
+          + '<img class="pc-thumb" src="' + it.fachadaFoto + '" alt="Fachada ' + esc(it.nombre) + '">'
+          + '<span class="pc-thumb-zoom">🔍</span>'
+        + '</button>'
+      : '';
+
+    return '<div class="pc-item">'
+      + thumbHtml
+      + '<div style="min-width:0;flex:1">'
+      + '<div class="pc-item-top">'
+      + '<div class="pc-title">' + esc(it.nombre) + '</div>'
+      + '<span class="pc-badge">Ruta ' + esc(it.ruta) + '</span>'
+      + '</div>'
+      + '<div class="pc-meta">' + esc(metaParts.join(' · ') || 'Sin detalle adicional') + '</div>'
+      + '<div class="pc-item-acts">'
+      + '<button type="button" class="mini-lnk" data-pcact="edit" data-pidx="' + idx + '">Editar</button>'
+      + addClientBtn
+      + '<button type="button" class="mini-lnk del" data-pcact="del" data-pidx="' + idx + '">Eliminar</button>'
+      + '</div>'
+      + editFormHtml
+      + '</div>'
+      + '</div>';
+  }).join('');
+}
+
+$('pcListView').onclick = async function(e){
+  var btn = e.target.closest('[data-pcact]');
+  if(!btn) return;
+  var act = btn.dataset.pcact;
+  var idx = parseInt(btn.dataset.pidx, 10);
+  var listType = PC_STATE.tab;
+  var item = (PC_STATE._shown && PC_STATE._shown[idx]) || null;
+
+  if(act === 'zoom' && item && item.fachadaFoto){
+    openFachadaModal(item.fachadaFoto, 'Fachada · ' + (item.nombre || 'Registro'));
+    return;
+  }
+  if(act === 'edit' && item){
+    PC_STATE.editingKey = pcRecordKey(item, listType === 'nuevos');
+    renderPCViewer();
+    return;
+  }
+  if(act === 'cancel'){
+    PC_STATE.editingKey = null;
+    renderPCViewer();
+    return;
+  }
+  if(act === 'save' && item){
+    var box = btn.closest('.pc-edit-box');
+    if(!box) return;
+    var valOf = function(k){ var el = box.querySelector('[data-ef="' + k + '"]'); return el ? normStr(el.value) : ''; };
+    var nuevoNombre = valOf('nombre');
+    if(!nuevoNombre){ showToast('El nombre comercial no puede quedar vacío'); return; }
+    var updated = Object.assign({}, item, {
+      nombre: nuevoNombre,
+      ruta: valOf('ruta') || item.ruta || '1',
+      calle: valOf('calle'),
+      num: valOf('num'),
+      colonia: valOf('colonia'),
+      cp: valOf('cp'),
+      contacto: valOf('contacto'),
+      telefono: valOf('telefono'),
+      dias: parseDiasField(valOf('dias')),
+      notas: valOf('notas')
+    });
+    PC_STATE._targetItem = item;
+    PC_STATE.editingKey = null;
+    await persistProspOrNuevoChange(listType, updated, false);
+    PC_STATE._targetItem = null;
+    await refreshPCViewer(false);
+    showToast('Registro "' + updated.nombre + '" actualizado');
+    return;
+  }
+  if(act === 'addcli' && item){
+    await promoteProspectoToClienteNuevo(item);
+    return;
+  }
+  if(act === 'del' && item){
+    if(!confirm('¿Eliminar "' + (item.nombre || 'este registro') + '"?')) return;
+    PC_STATE._targetItem = item;
+    if(PC_STATE.editingKey === pcRecordKey(item, listType === 'nuevos')) PC_STATE.editingKey = null;
+    await persistProspOrNuevoChange(listType, null, true);
+    PC_STATE._targetItem = null;
+    await refreshPCViewer(false);
+    showToast('Registro "' + (item.nombre || '') + '" eliminado');
+  }
+};
+
+$('pcTabNuevos').onclick = function(){ PC_STATE.tab = 'nuevos'; PC_STATE.editingKey = null; renderPCViewer(); };
+$('pcTabProsp').onclick = function(){ PC_STATE.tab = 'prospectos'; PC_STATE.editingKey = null; renderPCViewer(); };
+$('pcRutaFilter').onchange = function(e){ PC_STATE.ruta = e.target.value; renderPCViewer(); };
+$('pcSearchInp').oninput = function(e){ PC_STATE.q = e.target.value; renderPCViewer(); };
+$('btnRefreshPC').onclick = function(){ refreshPCViewer(true); };
+
+function switchProspTab(which){
+  var isReg = which === 'registros';
+  $('v-form').hidden = isReg;
+  $('v-registros').hidden = !isReg;
+  $('tabCaptura').setAttribute('aria-selected', !isReg);
+  $('tabRegistros').setAttribute('aria-selected', isReg);
+  window.scrollTo(0, 0);
+  if(isReg) refreshPCViewer(true);
+}
+$('tabCaptura').onclick = function(){ switchProspTab('form'); };
+$('tabRegistros').onclick = function(){ switchProspTab('registros'); };
+
+window.addEventListener('online', function(){
+  updateSyncBadge();
+  flushSyncQueue(false);
+});
+window.addEventListener('offline', function(){
+  updateSyncBadge();
+  showToast('Modo sin conexión · Guardando localmente');
+});
+setInterval(function(){
+  if(navigator.onLine && getSyncQueue().length > 0){
+    flushSyncQueue(true);
+  }
+}, 15000);
+
+async function boot(){
+  initRouteSelect();
+  loadLocal();
+  loadParallelSheetsLocal();
+  if(appLogo){
+    $('logo').innerHTML = '<img alt="Logo" src="' + appLogo + '">';
+  }
+  updateSyncBadge();
+  resetForm(true);
+
+  if(!window.firebase || !FIREBASE_CONFIG.projectId){
+    setSyncStatus('Solo Local', '');
+    return;
+  }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+    FB = firebase.firestore();
+    try{
+      await FB.enablePersistence({synchronizeTabs: true});
+    }catch(pe){}
+
+    await flushSyncQueue(true);
+
+    FB.collection('prospeccion').orderBy('updatedAt', 'desc').onSnapshot({includeMetadataChanges: true}, function(snap){
+      if(getSyncQueue().length > 0) return;
+      var list = [];
+      snap.forEach(function(doc){
+        var d = doc.data();
+        if(d && d.negocio) list.push(Object.assign({id: doc.id}, d));
+      });
+      if(list.length || !records.length){
+        records = list;
+        saveLocal();
+      }
+      updateSyncBadge();
+      if(!$('v-registros').hidden) refreshPCViewer(false);
+    }, function(){
+      updateSyncBadge();
+    });
+  }catch(e){
+    updateSyncBadge();
+  }
+}
+
+
+$('logo').addEventListener('click', function(){
+  if(window.top && window.top !== window.self){ window.top.location.href = 'index.html'; }
+  else{ window.location.href = 'index.html'; }
+});
+boot();
+</script>
+<script>
+/* Modo sin conexión: el Service Worker guarda la app y el mapa para poder abrirla sin señal (requiere https) */
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('sw.js').then(function(){
+      if(navigator.storage && navigator.storage.persist) navigator.storage.persist();   /* evita que el navegador borre lo guardado */
+    }).catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
