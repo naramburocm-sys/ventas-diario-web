@@ -411,8 +411,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:2px solid var(
         </div>
       </div>
 
-      <div style="margin-top:14px">
+      <div style="margin-top:14px;display:flex;flex-direction:column;gap:8px">
         <button type="button" class="btn ink full" id="btnCorteYSync" style="width:100%;padding:14px 16px;font-size:14.5px">🔒 Realizar corte y Sincronizar informacion del día</button>
+        <button type="button" class="btn g full" id="btnExportExcelGPS" style="width:100%;padding:12px 16px;font-size:13.5px">📥 Descargar Excel con GPS (Ventas y No Ventas)</button>
       </div>
     </div>
 
@@ -1905,7 +1906,19 @@ function renderCorteTab(){
     return;
   }
 
+  var _dkTx = getTodayKey();
+  var _rTx = String(T.ruta || '1');
+  var _gpsTx = getGpsEventsLog().filter(function(ev){
+    return ev.fecha === _dkTx && String(ev.ruta) === _rTx;
+  });
+  var _latestMapTx = getLatestOperationCoordsByClient(dr.sales || [], _gpsTx);
+
   $('txList').innerHTML = dr.sales.slice().reverse().map(function(tx){
+    var _ckTx = normalizeClientOpKey(tx && tx.clientName, tx && (tx.clientKey || tx.clienteKey));
+    var _cLat = (_ckTx && _latestMapTx[_ckTx]) ? _latestMapTx[_ckTx] : null;
+    var _gpsBadge = _cLat
+      ? ('<span>📍 ' + _cLat.lat + ', ' + _cLat.lon + (_cLat.precision_m !== '' ? (' (±' + _cLat.precision_m + 'm)') : '') + '</span>')
+      : '<span>📍 Sin GPS</span>';
     if(tx.type === 'venta'){
       var det = P_BORDO.catalog.filter(function(p){ return (tx.items && tx.items[p.id] || 0) > 0; })
         .map(function(p){ return tx.items[p.id] + 'x ' + p.nombre; }).join(' · ');
@@ -1918,6 +1931,7 @@ function renderCorteTab(){
         +   '<span>🕒 ' + esc(tx.time) + '</span>'
         +   '<span>💳 <b>' + esc(tx.payMethod) + '</b></span>'
         +   '<span>📦 ' + (tx.cajas || 0) + ' cjs</span>'
+        +   _gpsBadge
         + '</div>'
         + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
         +   '<div class="tx-det" style="flex:1">' + esc(det) + '</div>'
@@ -1933,9 +1947,10 @@ function renderCorteTab(){
         + '<div class="tx-meta">'
         +   '<span>🕒 ' + esc(tx.time) + '</span>'
         +   '<span>⚠️ Motivo: <b>' + esc(tx.reason) + '</b></span>'
+        +   _gpsBadge
         + '</div>'
         + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'
-        +   '<div class="tx-det" style="flex:1">' + esc(tx.note || 'Sin observaciones adicionales') + '</div>'
+        +   '<div class="tx-det" style="flex:1">' + esc(tx.note || 'Sin observación') + '</div>'
         +   '<button type="button" class="tx-del" data-delid="' + esc(tx.id) + '">Borrar</button>'
         + '</div>'
         + '</div>';
@@ -2242,7 +2257,131 @@ $('cliSearchClr').onclick = function(){
   renderClientes(true);
 };
 
-function openBordoForClient(found, ck0){
+var GPS_EVENTS_KEY = 'terminal-gps-aperturas-v1';
+
+function getGpsEventsLog(){
+  try{
+    var arr = JSON.parse(localStorage.getItem(GPS_EVENTS_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  }catch(e){ return []; }
+}
+
+function saveGpsEventsLog(arr){
+  try{ localStorage.setItem(GPS_EVENTS_KEY, JSON.stringify(arr)); }catch(e){}
+}
+
+function recordSilentGpsEvent(clientObj, ck0, actionKind, coordsObj){
+  var dk = getTodayKey();
+  var r = String((clientObj && clientObj.ruta) || T.ruta || '1');
+  var now = new Date();
+  var timeStr = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+  var lat = (coordsObj && isFinite(coordsObj.lat)) ? Number(coordsObj.lat.toFixed(6)) : ((myPos && isFinite(myPos.lat)) ? Number(myPos.lat.toFixed(6)) : (isFinite(Number(clientObj && clientObj.lat)) ? Number(clientObj.lat) : ''));
+  var lon = (coordsObj && isFinite(coordsObj.lon)) ? Number(coordsObj.lon.toFixed(6)) : ((myPos && isFinite(myPos.lon)) ? Number(myPos.lon.toFixed(6)) : (isFinite(Number(clientObj && clientObj.lon)) ? Number(clientObj.lon) : ''));
+  var acc = (coordsObj && isFinite(coordsObj.acc)) ? Math.round(coordsObj.acc) : '';
+
+  var ev = {
+    id: 'GPS_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    fecha: dk,
+    hora: timeStr,
+    timestamp: Date.now(),
+    ruta: r,
+    evento: actionKind,
+    clienteKey: ck0 || '',
+    clienteNombre: (clientObj && clientObj.nombre) || '',
+    calle: (clientObj && clientObj.calle) || '',
+    numero: (clientObj && clientObj.num) || '',
+    colonia: (clientObj && clientObj.colonia) || '',
+    lat: lat,
+    lon: lon,
+    precision_m: acc
+  };
+
+  var log = getGpsEventsLog();
+  log.push(ev);
+  saveGpsEventsLog(log);
+
+  // Also attach latest GPS to current day's bordo record for easy inclusion in Excel
+  var dr = getBordoDayRouteData();
+  if(!Array.isArray(dr.gpsAperturas)) dr.gpsAperturas = [];
+  dr.gpsAperturas.push(ev);
+  dr.updatedAt = Date.now();
+  saveBordoLocalState();
+
+  return ev;
+}
+
+function captureSilentGpsAsync(clientObj, ck0, actionKind){
+  var initialEv = recordSilentGpsEvent(clientObj, ck0, actionKind, myPos || null);
+  if(!navigator || !navigator.geolocation) return Promise.resolve(initialEv);
+  return new Promise(function(resolve){
+    var settled = false;
+    var done = function(coords){
+      if(settled) return;
+      settled = true;
+      if(coords){
+        updateUserLocationLayer(coords.lat, coords.lon, false);
+        var log = getGpsEventsLog();
+        for(var i = log.length - 1; i >= 0; i--){
+          if(log[i].id === initialEv.id){
+            log[i].lat = Number(coords.lat.toFixed(6));
+            log[i].lon = Number(coords.lon.toFixed(6));
+            if(isFinite(coords.acc)) log[i].precision_m = Math.round(coords.acc);
+            log[i].actualizadoGps = true;
+            break;
+          }
+        }
+        saveGpsEventsLog(log);
+        var dr = getBordoDayRouteData();
+        if(Array.isArray(dr.gpsAperturas)){
+          for(var j = dr.gpsAperturas.length - 1; j >= 0; j--){
+            if(dr.gpsAperturas[j].id === initialEv.id){
+              dr.gpsAperturas[j].lat = Number(coords.lat.toFixed(6));
+              dr.gpsAperturas[j].lon = Number(coords.lon.toFixed(6));
+              if(isFinite(coords.acc)) dr.gpsAperturas[j].precision_m = Math.round(coords.acc);
+              break;
+            }
+          }
+          saveBordoLocalState();
+        }
+      }
+      resolve(initialEv);
+    };
+    setTimeout(function(){ done(null); }, 1800);
+    navigator.geolocation.getCurrentPosition(function(pos){
+      done({
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude,
+        acc: pos.coords.accuracy
+      });
+    }, function(){
+      done(null);
+    }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 1600});
+  });
+}
+
+// Expose helper globally so external/subsequent flows (like opening a "NO venta" modal or view) can also trigger silent GPS capture
+window.registrarGpsSilenciosoApertura = function(clientObj, ck0, tipoApertura){
+  var kind = tipoApertura || 'Apertura Venta';
+  return captureSilentGpsAsync(clientObj || {nombre: 'Cliente', ruta: T.ruta}, ck0 || '', kind);
+};
+
+// Automatically detect clicks on any "NO venta" / "Sin venta" button/trigger anywhere in the DOM and log GPS silently
+document.addEventListener('click', function(e){
+  var el = e.target.closest('[data-no-venta], [data-sin-venta], .btn-no-venta, .btn-sin-venta');
+  if(!el){
+    var txt = (e.target.innerText || e.target.textContent || '').trim().toLowerCase();
+    if(txt === 'no venta' || txt === 'sin venta' || txt === 'abrir no venta'){
+      el = e.target;
+    }
+  }
+  if(!el) return;
+  var card = el.closest('[data-ck]');
+  var ck = card ? card.dataset.ck : '';
+  var cli = ck ? S.clients.find(function(c){ return clientKey(c) === ck; }) : null;
+  captureSilentGpsAsync(cli || {nombre: 'Cliente en ruta', ruta: T.ruta}, ck, 'Apertura NO venta');
+}, true);
+
+async function openBordoForClient(found, ck0){
   if(!found) return;
   var handoff = {
     key: ck0,
@@ -2255,6 +2394,9 @@ function openBordoForClient(found, ck0){
     returnUrl: window.location.href.split('#')[0] + '#clientes',
     ts: Date.now()
   };
+  try{
+    await captureSilentGpsAsync(found, ck0, 'Apertura Venta');
+  }catch(e){}
   try{
     localStorage.setItem('venta-bordo-handoff', JSON.stringify(handoff));
     var ps = JSON.parse(localStorage.getItem('venta-bordo-v1')) || {};
@@ -2860,6 +3002,170 @@ function closeClientModal(){
 }
 
 $('btnNewClient').onclick = function(){ openClientModal(null); };
+
+
+function normalizeClientOpKey(name, key){
+  var k = String(key || '').trim().toLowerCase();
+  if(k) return 'k:' + k;
+  var n = String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return n ? ('n:' + n) : '';
+}
+
+function hasValidCoordPair(lat, lon){
+  return lat !== '' && lat != null && lon !== '' && lon != null &&
+         isFinite(Number(lat)) && isFinite(Number(lon));
+}
+
+function getLatestOperationCoordsByClient(salesArr, allGps){
+  var latestByClient = {};
+  var list = Array.isArray(salesArr) ? salesArr : [];
+  var gpsList = Array.isArray(allGps) ? allGps : [];
+
+  // 1. Inspect GPS events in chronological order
+  gpsList.forEach(function(g, idx){
+    if(!g) return;
+    var ck = normalizeClientOpKey(g.clienteNombre, g.clienteKey);
+    if(!ck) return;
+    if(hasValidCoordPair(g.lat, g.lon)){
+      var ts = Number(g.timestamp) || idx;
+      var prev = latestByClient[ck];
+      if(!prev || ts >= prev._ts){
+        latestByClient[ck] = {
+          lat: Number(Number(g.lat).toFixed(6)),
+          lon: Number(Number(g.lon).toFixed(6)),
+          precision_m: (g.precision_m !== '' && g.precision_m != null && isFinite(Number(g.precision_m))) ? Math.round(Number(g.precision_m)) : '',
+          _ts: ts
+        };
+      }
+    }
+  });
+
+  // 2. Inspect all sales/no-sales operations in chronological order (later index = later operation)
+  list.forEach(function(tx, idx){
+    if(!tx) return;
+    var ck = normalizeClientOpKey(tx.clientName, tx.clientKey || tx.clienteKey);
+    if(!ck) return;
+
+    var candLat = (tx.lat !== undefined && tx.lat !== null && tx.lat !== '') ? tx.lat : (tx.coords && tx.coords.lat);
+    var candLon = (tx.lon !== undefined && tx.lon !== null && tx.lon !== '') ? tx.lon : (tx.coords && tx.coords.lon);
+    var candPrec = (tx.precision_m !== undefined && tx.precision_m !== null && tx.precision_m !== '') ? tx.precision_m : (tx.coords && tx.coords.precision_m);
+
+    if(!hasValidCoordPair(candLat, candLon) && gpsList.length){
+      var isVenta = tx.type === 'venta';
+      for(var i = gpsList.length - 1; i >= 0; i--){
+        var g = gpsList[i];
+        var gCk = normalizeClientOpKey(g && g.clienteNombre, g && g.clienteKey);
+        if(gCk === ck && hasValidCoordPair(g.lat, g.lon)){
+          var sameKind = isVenta ? (String(g.evento || '').toUpperCase().indexOf('NO') === -1) : (String(g.evento || '').toUpperCase().indexOf('NO') >= 0);
+          if(sameKind || !latestByClient[ck]){
+            candLat = g.lat;
+            candLon = g.lon;
+            if(candPrec == null || candPrec === '') candPrec = g.precision_m;
+            break;
+          }
+        }
+      }
+    }
+
+    if(hasValidCoordPair(candLat, candLon)){
+      var opTs = Number(tx.timestamp) || Number(tx.updatedAt) || (1000000000000 + idx);
+      var prevOp = latestByClient[ck];
+      if(!prevOp || opTs >= prevOp._ts){
+        latestByClient[ck] = {
+          lat: Number(Number(candLat).toFixed(6)),
+          lon: Number(Number(candLon).toFixed(6)),
+          precision_m: (candPrec !== '' && candPrec != null && isFinite(Number(candPrec))) ? Math.round(Number(candPrec)) : '',
+          _ts: opTs
+        };
+      }
+    }
+  });
+
+  return latestByClient;
+}
+
+function exportCorteAndGpsToExcel(){
+  if(typeof XLSX === 'undefined'){
+    alert('La librería Excel (XLSX) no cargó todavía. Revisa tu conexión o recarga la página.');
+    return;
+  }
+  var dk = getTodayKey();
+  var r = String(T.ruta || '1');
+  var dr = getBordoDayRouteData();
+  var allGps = getGpsEventsLog().filter(function(ev){
+    return ev.fecha === dk && String(ev.ruta) === r;
+  });
+
+  var latestByClient = getLatestOperationCoordsByClient(dr.sales || [], allGps);
+  var fallbackGps = allGps.length ? allGps[allGps.length - 1] : null;
+
+  var txRows = (dr.sales || []).map(function(tx){
+    var isVenta = tx && tx.type === 'venta';
+    var ck = normalizeClientOpKey(tx && tx.clientName, tx && (tx.clientKey || tx.clienteKey));
+    var clientLatest = (ck && latestByClient[ck]) ? latestByClient[ck] : null;
+
+    var latVal = clientLatest ? clientLatest.lat : (fallbackGps ? fallbackGps.lat : '');
+    var lonVal = clientLatest ? clientLatest.lon : (fallbackGps ? fallbackGps.lon : '');
+    var precVal = clientLatest ? clientLatest.precision_m : (fallbackGps ? fallbackGps.precision_m : '');
+
+    return {
+      Fecha: dk,
+      Hora: (tx && tx.time) || '',
+      Ruta: r,
+      Tipo_Movimiento: isVenta ? 'VENTA' : 'NO VENTA',
+      Cliente: (tx && tx.clientName) || '',
+      Metodo_Pago: isVenta ? ((tx && tx.payMethod) || '') : 'N/A',
+      Cajas: isVenta ? (Number(tx && tx.cajas) || 0) : 0,
+      Total_Pesos: isVenta ? (Number(tx && tx.total) || 0) : 0,
+      Motivo_No_Venta: !isVenta ? ((tx && tx.reason) || '') : '',
+      Observaciones: (tx && tx.note) || '',
+      Latitud_GPS: latVal,
+      Longitud_GPS: lonVal,
+      Precision_m: precVal
+    };
+  });
+
+  var gpsRows = allGps.map(function(g){
+    var ck = normalizeClientOpKey(g.clienteNombre, g.clienteKey);
+    var clientLatest = (ck && latestByClient[ck]) ? latestByClient[ck] : null;
+    return {
+      Fecha: g.fecha,
+      Hora: g.hora,
+      Ruta: g.ruta,
+      Evento_Apertura: g.evento,
+      Cliente: g.clienteNombre,
+      Calle: g.calle,
+      Numero: g.numero,
+      Colonia: g.colonia,
+      Latitud: clientLatest ? clientLatest.lat : g.lat,
+      Longitud: clientLatest ? clientLatest.lon : g.lon,
+      Precision_m: clientLatest ? clientLatest.precision_m : g.precision_m
+    };
+  });
+
+  var wb = XLSX.utils.book_new();
+  var wsTx = XLSX.utils.json_to_sheet(txRows.length ? txRows : [{
+    Fecha: dk, Hora: '', Ruta: r, Tipo_Movimiento: 'Sin movimientos', Cliente: '',
+    Metodo_Pago: '', Cajas: 0, Total_Pesos: 0, Motivo_No_Venta: '', Observaciones: '',
+    Latitud_GPS: '', Longitud_GPS: '', Precision_m: ''
+  }]);
+  var wsGps = XLSX.utils.json_to_sheet(gpsRows.length ? gpsRows : [{
+    Fecha: dk, Hora: '', Ruta: r, Evento_Apertura: 'Sin aperturas registradas',
+    Cliente: '', Calle: '', Numero: '', Colonia: '', Latitud: '', Longitud: '', Precision_m: ''
+  }]);
+
+  XLSX.utils.book_append_sheet(wb, wsTx, 'Operaciones_y_GPS');
+  XLSX.utils.book_append_sheet(wb, wsGps, 'Bitacora_GPS_Aperturas');
+
+  var fileName = 'Corte_Ruta_' + r + '_' + dk + '_GPS.xlsx';
+  XLSX.writeFile(wb, fileName);
+  showToast('✓ Excel descargado con GPS: ' + fileName);
+}
+
+if($('btnExportExcelGPS')){
+  $('btnExportExcelGPS').onclick = exportCorteAndGpsToExcel;
+}
+
 $('btnAutoGeo').onclick = function(){ captureAutoGeoForForm(true); };
 $('btnCloseCliModal').onclick = closeClientModal;
 $('btnCancelCliModal').onclick = closeClientModal;
