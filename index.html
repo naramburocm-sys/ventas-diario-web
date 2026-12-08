@@ -73,10 +73,12 @@ input:focus{outline:2px solid var(--or);outline-offset:1px}
 .dr{text-align:right;display:flex;flex-direction:column;font-size:12px;font-weight:700}.dr b{font-size:17px;color:var(--ink)}
 select{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chip{font:inherit;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 10px;cursor:pointer}
-nav{position:fixed;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);box-shadow:0 -6px 20px rgba(20,33,61,.12);display:flex;justify-content:center;gap:4px;overflow-x:auto}
-nav button{flex:1;min-width:46px;max-width:110px;font:inherit;font-size:10px;font-weight:700;background:none;border:0;color:var(--mute);padding:6px 2px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
-nav button svg{width:22px;height:22px}
-nav button[aria-selected="true"]{color:var(--ink);background:var(--soft)}
+nav{position:fixed;left:0;right:0;bottom:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(20,33,61,.10);display:flex;justify-content:center;gap:6px}
+nav button{flex:1;min-width:40px;max-width:68px;height:44px;background:none;border:0;color:var(--mute);padding:8px;border-radius:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s ease,color .15s ease,transform .12s ease}
+nav button svg{width:24px;height:24px;flex:none}
+nav button:hover{background:rgba(247,181,0,.14);color:var(--ink)}
+nav button:active{transform:scale(.96)}
+nav button[aria-selected="true"]{color:var(--ink);background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--or)}
 button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:2px}
 [hidden]{display:none!important}
 .cat-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:#fafbfe;margin-bottom:8px}
@@ -356,14 +358,14 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--or);outline-offset:
 </div>
 
 <div id="sheet" hidden><div class="shbg" id="shBg"></div><div class="sh" role="dialog" aria-modal="true" aria-label="Detalle semanal de la ruta"><div class="grab"></div><button class="shx" id="shX" aria-label="Cerrar">×</button><div id="shBody"></div></div></div>
-<nav>
-  <button id="t1" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Resumen</button>
-  <button id="t3" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12M15 3l4 4-4 4M17 17H5M9 13l-4 4 4 4"/></svg>Comparar</button>
-  <button id="t4" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</button>
-  <button id="t5" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="9" y1="18" x2="15" y2="18"/></svg>Terminal</button>
-  <button id="t6" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>Prospección</button>
-  <button id="t7" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></svg>Enf-Admin</button>
-  <button id="t2" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>Datos</button>
+<nav aria-label="Módulos de navegación">
+  <button id="t1" aria-selected="true" aria-label="Resumen" title="Resumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></button>
+  <button id="t3" aria-selected="false" aria-label="Comparar" title="Comparar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h12M15 3l4 4-4 4M17 17H5M9 13l-4 4 4 4"/></svg></button>
+  <button id="t4" aria-selected="false" aria-label="Dashboard" title="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></button>
+  <button id="t5" aria-selected="false" aria-label="Terminal" title="Terminal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="9" y1="18" x2="15" y2="18"/></svg></button>
+  <button id="t6" aria-selected="false" aria-label="Prospección" title="Prospección"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg></button>
+  <button id="t7" aria-selected="false" aria-label="Enf-Admin" title="Enf-Admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h6M16 16h2"/></svg></button>
+  <button id="t2" aria-selected="false" aria-label="Datos" title="Datos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg></button>
 </nav>
 
 <script>
@@ -479,8 +481,6 @@ function sanitizeClients(raw){
   return out;
 }
 
-/* Respaldo de caché local: si el guardado completo falla por cuota de localStorage (fotos base64 heredadas),
-   se reintenta sin esas fotos para no perder también el caché de ventas/metas. */
 function clientsForCache(list){
   return (list || []).map(function(c){
     if(c && typeof c.fachadaFoto === 'string' && c.fachadaFoto.indexOf('data:image/') === 0){
@@ -498,13 +498,11 @@ function saveLocal(){
 function flush(withClients){
   saveLocal();
   if(!FB)return;
-  /* mergeFields: solo toca estos campos; conserva dailyMetas (dashboard) y cualquier otro campo de app/config */
   var jobs=[
     FB.doc('app/config').set({name:S.name,user:S.user,logo:S.logo,metas:S.metas,off:S.off},{mergeFields:['name','user','logo','metas','off']}),
     FB.doc('app/sales').set({sales:S.sales}),
     FB.doc('app/sku').set({sku:S.sku})
   ];
-  /* app/clients solo se escribe por syncClientsCloud() o en la primera siembra; subir ventas ya no lo reescribe */
   if(withClients===true)jobs.push(FB.doc('app/clients').set({clients:S.clients,updatedAt:Date.now()}));
   Promise.all(jobs).catch(function(e){
     var m=document.getElementById('msg');
@@ -512,14 +510,11 @@ function flush(withClients){
   });
 }
 function save(){saveLocal();clearTimeout(wt);wt=setTimeout(flush,400)}
-/* ==================== FOTOS DE FACHADA → FIREBASE STORAGE ====================
-   Las fotos ya no viajan como base64 dentro de documentos de Firestore (límite de 1 MB por documento).
-   Se suben a Storage (fachadas/<hash>.jpg) y en el documento queda solo el enlace https. */
+
 var PHOTO_MIN_LEN = 2000;
 var PHOTO_UPLOAD_TIMEOUT_MS = 60000;
 var photoCache = {};
 function isDataImage(v){ return typeof v === 'string' && v.indexOf('data:image/') === 0 && v.length > PHOTO_MIN_LEN; }
-function cloneJson(v){ return v === undefined ? v : JSON.parse(JSON.stringify(v)); }
 function hashStr(s){
   var h1 = 0x811c9dc5, h2 = 0x1b873593;
   for(var i = 0; i < s.length; i++){
@@ -538,7 +533,7 @@ async function uploadPhotoDataUrl(dataUrl){
   if(!(window.firebase && firebase.storage)) throw new Error('Firebase Storage no disponible');
   var ref = firebase.storage().ref('fachadas/' + h + '.jpg');
   var url = '';
-  try{ url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout'); }catch(e){ url = ''; }   /* ya subida antes */
+  try{ url = await withTimeout(ref.getDownloadURL(), 15000, 'timeout'); }catch(e){ url = ''; }
   if(!url){
     var m = /^data:(image\/[a-zA-Z0-9.+-]+);base64,/.exec(dataUrl);
     await withTimeout(ref.putString(dataUrl, 'data_url', {contentType: (m && m[1]) || 'image/jpeg', cacheControl: 'public,max-age=31536000'}), PHOTO_UPLOAD_TIMEOUT_MS, 'timeout subiendo foto');
@@ -547,7 +542,6 @@ async function uploadPhotoDataUrl(dataUrl){
   photoCache[h] = url;
   return url;
 }
-/* Reemplaza (en el mismo objeto) cada data:image/... por su enlace de Storage. Si una subida falla, lanza error y NO sustituye esa foto. */
 async function externalizePhotos(node){
   if(Array.isArray(node)){
     for(var i = 0; i < node.length; i++){
@@ -570,22 +564,7 @@ function countDataImages(node){
   else if(node && typeof node === 'object'){ Object.keys(node).forEach(function(k){ var v = node[k]; n += isDataImage(v) ? 1 : countDataImages(v); }); }
   return n;
 }
-/* Cambia por su enlace las fotos base64 ya subidas en esta sesión (libera espacio de localStorage). */
-function compactPhotoArray(arr){
-  var changed = false;
-  (arr || []).forEach(function(r){
-    if(r && isDataImage(r.fachadaFoto)){
-      var u = photoCache[hashStr(r.fachadaFoto)];
-      if(u){ r.fachadaFoto = u; changed = true; }
-    }
-  });
-  return changed;
-}
 
-/* ==================== OPERACIONES SOBRE app/clients (con transacción) ====================
-   app/clients es un solo documento. Antes cada módulo reescribía el arreglo completo con su copia local, y si dos
-   personas guardaban casi al mismo tiempo una de las altas se perdía. Ahora se envía solo el CAMBIO (alta/edición/
-   baja) y se aplica dentro de una transacción sobre la versión más reciente de la nube. */
 function opSameId(a, b){ return !!a && !!b && String(a) === String(b); }
 function opFindClientIdx(list, nc, oldKey){
   var i = -1;
@@ -619,16 +598,6 @@ function applyClientOp(list, op){
   }
   return list;
 }
-function clientsOpKeys(op){
-  var keys = [];
-  if(!op) return keys;
-  if(op.op === 'mergeMany') keys.push('ALL');
-  if(op.client){ if(op.client.id) keys.push('id:' + op.client.id); keys.push('k:' + clientKey(op.client)); }
-  if(op.oldKey) keys.push('k:' + op.oldKey);
-  if(op.key) keys.push('k:' + op.key);
-  if(op.id) keys.push('id:' + op.id);
-  return keys;
-}
 async function runClientsTransaction(op){
   var ref = FB.doc('app/clients');
   await FB.runTransaction(async function(tx){
@@ -637,7 +606,6 @@ async function runClientsTransaction(op){
     tx.set(ref, {clients: applyClientOp(cur, op), updatedAt: Date.now()}, {merge: true});
   });
 }
-
 async function cloudClientsOp(op){
   saveLocal();
   if(!FB)return;
@@ -653,12 +621,10 @@ async function cloudClientsOp(op){
     setMsgCli('Guardado local OK; aviso Firestore: '+(e&&e.message||'sin conexión')+aviso,true);
   }
 }
-
 async function syncClientsCloud(){
   saveLocal();
   if(!FB)return;
   var aviso='';
-  /* fotos base64 -> Storage antes de escribir (si falla, se escribe como antes y se avisa) */
   try{await externalizePhotos(S.clients);saveLocal()}catch(e){aviso=' · fotos sin subir a Storage: '+(e&&e.message||'error')}
   FB.doc('app/clients').set({clients:S.clients,updatedAt:Date.now()}).then(function(){
     if(aviso)setMsgCli('Clientes guardados'+aviso,true);
@@ -1068,7 +1034,6 @@ async function fetchAllTerminalSales(){
   collectLocalTerminalSales().forEach(pushTicket);
 
   if(FB){
-    /* Solo las colecciones que realmente escribe terminal / venta-bordo (las demás rutas probadas antes no existen y las reglas las bloquean) */
     var colPaths=['bordo_days','bordo_cortes'];
     var docPaths=[];
 
@@ -1114,7 +1079,7 @@ async function fetchAllTerminalSales(){
       }catch(e){}
     }));
 
-    var subDocPairs=[];   /* no existen subcolecciones de ventas a bordo */
+    var subDocPairs=[];
     await Promise.all(subDocPairs.map(async function(pair){
       try{
         var subQs=await FB.doc(pair[0]).collection(pair[1]).get();
@@ -1170,7 +1135,6 @@ async function exportTerminalSalesExcel(){
     var ventasOnly=records.filter(function(t){return t.tipo==='Venta'});
     var noVentasOnly=records.filter(function(t){return t.tipo==='No venta'});
 
-    // Pestaña 1: Bitácora General (Ventas + No Ventas con Motivo de NO VENTA)
     var rowsBitacora=[];
     var grandCajas=0,grandImporte=0;
     records.forEach(function(t,idx){
@@ -1212,7 +1176,6 @@ async function exportTerminalSalesExcel(){
       'Notas / Domicilio':''
     });
 
-    // Pestaña 2: Detalle de Productos Vendidos
     var rowsDetalle=[];
     ventasOnly.forEach(function(t,idx){
       var vend=t.vendedor||(VENDEDORES[t.ruta]||'');
@@ -1249,7 +1212,6 @@ async function exportTerminalSalesExcel(){
       }
     });
 
-    // Pestaña 3: Motivos de NO VENTA (Detalle y Resumen)
     var rowsNoVenta=noVentasOnly.map(function(t,idx){
       var vend=t.vendedor||(VENDEDORES[t.ruta]||'');
       return {
@@ -1278,7 +1240,6 @@ async function exportTerminalSalesExcel(){
       });
     }
 
-    // Pestaña 4: Resumen por Ruta (Efectividad, Ventas, No Ventas)
     var byRuta={};
     records.forEach(function(t){
       var rk=t.ruta||'Sin ruta';
@@ -1317,7 +1278,6 @@ async function exportTerminalSalesExcel(){
       'Ticket Promedio ($)':ventasOnly.length?Number((grandImporte/ventasOnly.length).toFixed(2)):0
     });
 
-    // Pestaña 5: Resumen por Producto y Motivos de No Venta
     var byProd={};
     rowsDetalle.forEach(function(d){
       var pn=d['Producto'];
@@ -1387,7 +1347,7 @@ $('fCli').onchange=function(e){
     }
     S.clients=finalList;
     if(modo==='replace')syncClientsCloud();
-    else cloudClientsOp({op:'mergeMany',clients:res.list,allowedRoutes:RUTAS_PERMITIDAS});   /* se aplica sobre la versión más reciente de la nube */
+    else cloudClientsOp({op:'mergeMany',clients:res.list,allowedRoutes:RUTAS_PERMITIDAS});
     lists();
     refreshPCViewer(false);
     setMsgCli((modo==='replace'?'Base sustituida: ':'Base actualizada: ')+finalList.length+' cliente(s) en rutas permitidas'+(res.omitidos?' ('+res.omitidos+' omitido(s) de rutas no permitidas).':'.'),false);
@@ -1518,7 +1478,6 @@ async function fetchProspeccionYClientes(){
   }catch(e){}
 
   if(FB){
-    /* Solo las colecciones que realmente escriben terminal / prospeccion (las otras rutas probadas antes no existen) */
     var colNames=['prospectos','prospeccion','clientes_nuevos'];
     var docNames=[];
 
@@ -1641,7 +1600,6 @@ $('dlCli').onclick=async function(){
     var nuevosMod=modData.clientesNuevos||[];
     var prospectosMod=modData.prospectos||[];
 
-    // Fusionar clientes nuevos del módulo en S.clients en su ruta correspondiente
     var masterMap={};
     (S.clients||[]).forEach(function(c){
       if(c&&isAllowedRoute(c.ruta))masterMap[clientKey(c)]=c;
@@ -1692,7 +1650,6 @@ $('dlCli').onclick=async function(){
       return setMsgCli('No hay clientes ni prospectos registrados para descargar.',true);
     }
 
-    // Persistir la fusión en S.clients (local y nube) si hubo actualizaciones
     S.clients=listMaster;
     if(agregados.length)cloudClientsOp({op:'mergeMany',clients:agregados});
     else saveLocal();
@@ -1706,13 +1663,11 @@ $('dlCli').onclick=async function(){
 
     var wb=XLSX.utils.book_new();
 
-    // 1. Hoja "Base Master" (incluye base completa + clientes nuevos integrados en su ruta)
     var rowsMaster=listMaster.map(function(c){return toMasterRow(c,false)});
     var wsMaster=XLSX.utils.json_to_sheet(rowsMaster);
     wsMaster['!cols']=colsMaster;
     XLSX.utils.book_append_sheet(wb,wsMaster,'Base Master');
 
-    // 2. Hoja "clientes nuevos"
     var rowsNuevos=listNuevos.length?listNuevos.map(function(c){return toMasterRow(c,true)}):[{
       'RUTA':'','NOMBRE COMERCIAL':'Sin clientes nuevos registrados','CALLE':'','NUM':'','COLONIA':'',
       'COD_POSTAL':'','CONTACTO':'','TELEFONO':'','LU':'','MA':'','MI':'','JU':'','VI':'','SA':'',
@@ -1722,7 +1677,6 @@ $('dlCli').onclick=async function(){
     wsNuevos['!cols']=colsMaster;
     XLSX.utils.book_append_sheet(wb,wsNuevos,'clientes nuevos');
 
-    // 3. Hoja "prospectos"
     var rowsProsp=listProspectos.length?listProspectos.map(function(p){
       var dias=Array.isArray(p.dias)?p.dias:[];
       return {
@@ -1851,14 +1805,12 @@ async function persistProspOrNuevoChange(listType,updatedItem,isDelete){
       var targetId=(targetN&&targetN.id)||(updatedItem&&updatedItem.id)||'';
       if(isDelete&&targetId){
         try{await FB.collection('clientes_nuevos').doc(String(targetId)).delete()}catch(e){}
-        /* registro espejo: si queda, el cliente reaparece en las listas y en "Descargar base" */
         try{await FB.collection('prospeccion').doc(String(targetId)).delete()}catch(e){}
       }else if(updatedItem){
         var docId=targetId||('CN_'+Date.now());
         try{
           await FB.collection('clientes_nuevos').doc(String(docId)).set(Object.assign({},updatedItem,{id:docId,tipo:'cliente_nuevo',clienteNuevo:true,updatedAt:Date.now()}),{merge:true});
         }catch(e){}
-        /* mantiene el espejo en prospeccion/{id} con el mismo contenido (formato de registro) */
         try{
           await FB.collection('prospeccion').doc(String(docId)).set({
             id:docId,estatus:'cliente_nuevo',ruta:String(updatedItem.ruta||'1'),
