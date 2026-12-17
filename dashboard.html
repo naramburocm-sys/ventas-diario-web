@@ -968,6 +968,51 @@ var pCol = function(key){
 
 /* ==================== ESTADO UNIFICADO ==================== */
 var DB_FB = null;
+/* Metas diarias integradas desde Dispersion_Meta_Diciembre_2026_CEDIS_Mazatlan.xlsx */
+var SEED_DAILY_METAS_2026_12 = {"2026-12-01":{"1":61.0,"4":107.0,"5":80.0,"6":104.0,"7":84.0,"10":110.0,"11":60.0,"13":79.0},"2026-12-02":{"1":62.0,"4":104.0,"5":80.0,"6":111.0,"7":83.0,"10":93.0,"11":123.0,"13":84.0},"2026-12-03":{"1":61.0,"4":110.0,"5":61.0,"6":107.0,"7":95.0,"10":103.0,"11":70.0,"13":51.0},"2026-12-04":{"1":99.0,"4":88.0,"5":69.0,"6":102.0,"7":92.0,"10":115.0,"11":78.0,"13":64.0},"2026-12-05":{"1":96.0,"4":84.0,"5":75.0,"6":115.0,"7":120.0,"10":110.0,"11":80.0,"13":55.0},"2026-12-06":{"1":0.0,"4":0.0,"5":0.0,"6":0.0,"7":0.0,"10":0.0,"11":0.0,"13":0.0},"2026-12-07":{"1":96.0,"4":148.0,"5":94.0,"6":113.0,"7":122.0,"10":110.0,"11":49.0,"13":118.0},"2026-12-08":{"1":61.0,"4":107.0,"5":80.0,"6":104.0,"7":84.0,"10":110.0,"11":60.0,"13":79.0},"2026-12-09":{"1":62.0,"4":104.0,"5":80.0,"6":111.0,"7":83.0,"10":93.0,"11":123.0,"13":84.0},"2026-12-10":{"1":61.0,"4":110.0,"5":61.0,"6":107.0,"7":95.0,"10":103.0,"11":70.0,"13":51.0},"2026-12-11":{"1":97.0,"4":106.67,"5":79.33,"6":110.33,"7":111.33,"10":112.0,"11":68.67,"13":78.67},"2026-12-12":{"1":97.0,"4":106.67,"5":79.33,"6":110.33,"7":111.33,"10":112.0,"11":68.67,"13":78.67},"2026-12-13":{"1":0.0,"4":0.0,"5":0.0,"6":0.0,"7":0.0,"10":0.0,"11":0.0,"13":0.0},"2026-12-14":{"1":97.0,"4":106.67,"5":79.33,"6":110.33,"7":111.33,"10":112.0,"11":68.67,"13":78.67},"2026-12-15":{"1":61.0,"4":107.0,"5":80.0,"6":104.0,"7":84.0,"10":110.0,"11":60.0,"13":79.0},"2026-12-16":{"1":62.0,"4":104.0,"5":80.0,"6":110.0,"7":83.0,"10":93.0,"11":123.0,"13":84.0},"2026-12-17":{"1":61.0,"4":110.0,"5":61.0,"6":107.0,"7":95.0,"10":103.0,"11":70.0,"13":51.0},"2026-12-18":{"1":74.0,"4":66.0,"5":52.0,"6":76.0,"7":69.0,"10":87.0,"11":58.0,"13":48.0},"2026-12-19":{"1":96.0,"4":83.0,"5":75.0,"6":115.0,"7":120.0,"10":110.0,"11":80.0,"13":55.0},"2026-12-20":{"1":0.0,"4":0.0,"5":0.0,"6":0.0,"7":0.0,"10":0.0,"11":0.0,"13":0.0},"2026-12-21":{"1":96.0,"4":148.0,"5":94.0,"6":113.0,"7":122.0,"10":110.0,"11":49.0,"13":118.0},"2026-12-22":{"1":61.0,"4":107.0,"5":80.0,"6":104.0,"7":84.0,"10":110.0,"11":60.0,"13":79.0},"2026-12-23":{"1":62.0,"4":104.0,"5":80.0,"6":110.0,"7":83.0,"10":93.0,"11":123.0,"13":84.0},"2026-12-24":{"1":110.0,"4":154.0,"5":96.0,"6":158.0,"7":141.0,"10":161.0,"11":109.0,"13":82.0},"2026-12-25":{"1":0.0,"4":0.0,"5":0.0,"6":0.0,"7":0.0,"10":0.0,"11":0.0,"13":0.0},"2026-12-26":{"1":146.0,"4":128.0,"5":109.0,"6":166.0,"7":167.0,"10":168.0,"11":119.0,"13":87.0},"2026-12-27":{"1":0.0,"4":0.0,"5":0.0,"6":0.0,"7":0.0,"10":0.0,"11":0.0,"13":0.0},"2026-12-28":{"1":96.0,"4":148.0,"5":94.0,"6":113.0,"7":122.0,"10":110.0,"11":49.0,"13":118.0},"2026-12-29":{"1":61.0,"4":107.0,"5":80.0,"6":104.0,"7":84.0,"10":110.0,"11":60.0,"13":79.0},"2026-12-30":{"1":62.0,"4":104.0,"5":80.0,"6":111.0,"7":83.0,"10":93.0,"11":123.0,"13":84.0},"2026-12-31":{"1":61.0,"4":110.0,"5":61.0,"6":107.0,"7":95.0,"10":103.0,"11":70.0,"13":51.0}};
+var SEED_META_2026_12 = {"t":19404.0,"r":{"1":0.106112,"4":0.147495,"5":0.105133,"6":0.149608,"7":0.13523,"10":0.146568,"11":0.106782,"13":0.103072}};
+
+function ensureSeedDec2026Metas(){
+  if(!S.dailyMetas || typeof S.dailyMetas !== 'object') S.dailyMetas = {};
+  if(!S.metas || typeof S.metas !== 'object') S.metas = {};
+  var hasDecDaily = Object.keys(S.dailyMetas).some(function(k){ return k.indexOf('2026-12-') === 0; });
+  if(!hasDecDaily){
+    Object.keys(SEED_DAILY_METAS_2026_12).forEach(function(ds){
+      S.dailyMetas[ds] = Object.assign({}, SEED_DAILY_METAS_2026_12[ds]);
+    });
+  }
+  if(!S.metas['2026-12'] || !S.metas['2026-12'].t){
+    S.metas['2026-12'] = { t: SEED_META_2026_12.t, r: Object.assign({}, SEED_META_2026_12.r) };
+  }
+}
+
+function syncMonthlyMetasFromDailyMap(dailyMap){
+  if(!dailyMap || typeof dailyMap !== 'object') return;
+  var byMonth = {};
+  Object.keys(dailyMap).forEach(function(ds){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)) return;
+    var mk = ds.slice(0, 7);
+    if(!byMonth[mk]) byMonth[mk] = {};
+    var dayObj = dailyMap[ds] || {};
+    Object.keys(dayObj).forEach(function(rk){
+      var val = Number(dayObj[rk]);
+      if(isFinite(val) && val >= 0){
+        byMonth[mk][rk] = (byMonth[mk][rk] || 0) + val;
+      }
+    });
+  });
+  Object.keys(byMonth).forEach(function(mk){
+    var rSums = byMonth[mk];
+    var total = sum(Object.values(rSums));
+    if(total > 0){
+      var normR = {};
+      Object.keys(rSums).forEach(function(rk){ normR[rk] = rSums[rk] / total; });
+      if(!S.metas || typeof S.metas !== 'object') S.metas = {};
+      S.metas[mk] = { t: Math.round(total * 100) / 100, r: normR };
+    }
+  });
+}
+
 var S = {
   name: 'Terminal de Ventas · CEDIS Mazatlán',
   user: 'equipo',
@@ -1102,6 +1147,7 @@ function loadSharedLocal(){
       S.clients = Array.isArray(raw.clients) ? raw.clients.slice() : [];
     }
   }catch(e){}
+  ensureSeedDec2026Metas();
 }
 
 /* Respaldo de caché local: si el guardado completo falla por cuota de localStorage (fotos base64 heredadas),
@@ -4245,7 +4291,7 @@ function parseDailyDispersionSheet(rows, fname, sheetName){
     var found = [];
     row.forEach(function(c, idx){
       var txt = String(c == null ? '' : c).trim();
-      var m = /^(?:ruta\s*)?(\d+)$/i.exec(txt);
+      var m = /^(?:ruta\s*|r\s*)?(\d+)$/i.exec(txt);
       if(m && idx !== dIdx){
         found.push({ col: idx, ruta: String(parseInt(m[1], 10)) });
       }
@@ -4532,6 +4578,7 @@ async function bootSharedSource(){
     if(snaps[2].exists) S.sku = (snaps[2].data() || {}).sku || {};
     if(snaps[3].exists) S.clients = (snaps[3].data() || {}).clients || [];
 
+    ensureSeedDec2026Metas();
     saveSharedLocal();
     normalizeRowsFromShared();
     renderAll();
@@ -4736,6 +4783,7 @@ $('btnConfirmCarga').onclick = async function(){
       });
     }else if(p.kind === 'metas_diarias'){
       S.dailyMetas = Object.assign({}, S.dailyMetas || {}, p.dailyMetasMap);
+      syncMonthlyMetasFromDailyMap(S.dailyMetas);
     }else if(p.kind === 'metas'){
       S.metas = Object.assign({}, S.metas, p.metasMap);
     }
