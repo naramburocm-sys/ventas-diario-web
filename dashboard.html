@@ -392,6 +392,33 @@ body.proj-mode table.t td{
 }
 table.t td.ok,body.proj-mode table.t td.ok{color:var(--ok)}table.t td.bad,body.proj-mode table.t td.bad{color:var(--bad)}
 
+/* Tabla 3 bloques comparativos por ruta */
+table.t tr.grp-hd th{
+  position:static;
+  text-align:center;
+  font-size:11.5px;
+  letter-spacing:.2px;
+  padding:7px 8px;
+  border-bottom:1px solid var(--line);
+}
+table.t tr.sub-hd th{
+  position:static;
+  font-size:11px;
+  padding:6px 7px;
+  background:#fffdf5;
+}
+table.t th.b-sep,table.t td.b-sep{
+  border-left:2px solid var(--line);
+}
+table.t th.grp-prev{background:#eef2f6;color:var(--ink)}
+table.t th.grp-cur{background:#fff1bd;color:var(--ink)}
+table.t th.grp-mes{background:#e8f7ee;color:#0f5132}
+body.proj-mode table.t th.grp-prev{background:#cbd5e1;color:#0b132b;border-bottom:2px solid #0f172a}
+body.proj-mode table.t th.grp-cur{background:#fde047;color:#0b132b;border-bottom:2px solid #0f172a}
+body.proj-mode table.t th.grp-mes{background:#bbf7d0;color:#064e3b;border-bottom:2px solid #0f172a}
+body.proj-mode table.t tr.sub-hd th{background:#f8fafc;color:#0b132b;border-bottom:2px solid #0f172a}
+body.proj-mode table.t th.b-sep,body.proj-mode table.t td.b-sep{border-left:2px solid #0f172a}
+
 /* Mapa de calor por producto en tabla Productos por ruta */
 table.t td.hm-cell{
   font-weight:800;
@@ -529,6 +556,12 @@ body.proj-mode nav button[aria-selected="true"]{
       <div class="card">
         <div class="card-hd"><b>Venta promedio por día × ruta</b><small id="resAvgDayTblSub">Sin días sin venta</small></div>
         <div id="resAvgDayTable"></div>
+      </div>
+    </div>
+    <div class="grid" id="resThreeBlocksSection">
+      <div class="card wide">
+        <div class="card-hd"><b>Comparativo por ruta: Semana anterior, Semana actual y Acumulado Mes</b><small id="resThreeBlocksSub">Rutas 1, 4, 5, 6, 7, 10, 11 y 13</small></div>
+        <div id="resThreeBlocksTable"></div>
       </div>
     </div>
     <div id="resMetaDispSection">
@@ -2621,6 +2654,184 @@ function renderResSkuRouteTable(startDay, endDay, scopeText){
   host.innerHTML = srHtml;
 }
 
+/* Tabla comparativa de 3 bloques por ruta: Semana anterior | Semana actual | Acum. Mes */
+function renderRoutesThreeBlocksTable(y, m){
+  var host = $('resThreeBlocksTable');
+  if(!host) return;
+  var k = K();
+  var st = monthStart(y, m);
+  var en = Math.min(monthEnd(y, m), U.cutoff);
+  var pm = prevM(y, m);
+  var el = habIn(st, en);
+
+  // Semana actual (Vie–Jue) hasta el corte/fin del mes analizado
+  var wsCur = weekStart(en);
+  var weCur = en;
+  // Semana anterior completa (Vie–Jue)
+  var wsPrev = wsCur - 7;
+  var wePrev = wsPrev + 6;
+  // Semana previa a la anterior completa (para % dif vs sem ant)
+  var wsPrev2 = wsPrev - 7;
+  var wePrev2 = wsPrev2 + 6;
+  // Días iguales de la semana anterior respecto a la semana actual
+  var wePrevEq = weCur - 7;
+  // Acumulado mes anterior en mismos días hábiles
+  var stPrevM = monthStart(pm.y, pm.m);
+  var enPrevMEq = alignEnd(pm.y, pm.m, el);
+
+  var routesToShow = RUTAS_CEDIS.filter(function(rk){
+    return !U.fRuta.size || U.fRuta.has(rk);
+  });
+
+  if($('resThreeBlocksSub')){
+    $('resThreeBlocksSub').textContent = 'Sem. ant. ' + fDs(wsPrev) + '–' + fDs(wePrev)
+      + ' · Sem. act. ' + fDs(wsCur) + '–' + fDs(weCur)
+      + ' · Acum. ' + MC[m] + ' ' + y + ' (' + el + ' días háb.) · ' + unitLbl();
+  }
+
+  var sumMetaForRange = function(rk, a, b, avgPriceR){
+    if(a > b) return 0;
+    var totalBoxes = 0;
+    var hasAny = false;
+    for(var dN = a; dN <= b; dN++){
+      var oD = fromDay(dN);
+      var miD = metaForMonth(oD.y, oD.m);
+      var bx = getRutaGoalBoxesForDay(rk, dN, oD.y, oD.m, miD);
+      if(bx > 0) hasAny = true;
+      totalBoxes += bx;
+    }
+    if(!hasAny && totalBoxes <= 0) return 0;
+    return U.measure === 'imp' ? (totalBoxes * avgPriceR) : totalBoxes;
+  };
+
+  var fmtPctCumpl = function(v, mVal){
+    if(!(mVal > 0) || !isFinite(v)) return '—';
+    return '<span class="pill ' + semCls(v) + '">' + pct(v, 1) + '</span>';
+  };
+
+  var fmtDifMeta = function(diffVal, hasMeta){
+    if(!hasMeta || diffVal == null || !isFinite(diffVal)) return '—';
+    var r = Math.round(diffVal);
+    var cls = r < 0 ? 'bad' : (r > 0 ? 'ok' : '');
+    var txt = (r > 0 ? '+' : (r < 0 ? '-' : '')) + fm(Math.abs(r));
+    return '<span class="' + cls + '" style="font-weight:700">' + esc(txt) + '</span>';
+  };
+
+  var fmtPctVar = function(v){
+    if(!isFinite(v)) return '—';
+    var cls = v < 0 ? 'bad' : (v > 0 ? 'ok' : '');
+    return '<span class="' + cls + '" style="font-weight:700">' + esc(pctS(v, 1)) + '</span>';
+  };
+
+  var fmtDifVsPrevM = function(diffVal, pctVal){
+    if(!isFinite(diffVal)) return '—';
+    var r = Math.round(diffVal);
+    var cls = r < 0 ? 'bad' : (r > 0 ? 'ok' : '');
+    var txt = (r > 0 ? '+' : (r < 0 ? '-' : '')) + fm(Math.abs(r));
+    var subPct = isFinite(pctVal) ? '<br><span class="small ' + cls + '">(' + esc(pctS(pctVal, 1)) + ')</span>' : '';
+    return '<span class="' + cls + '" style="font-weight:700">' + esc(txt) + '</span>' + subPct;
+  };
+
+  // Precio promedio global de respaldo para convertir metas si la unidad es Importe ($)
+  var gImpAll = sumR(gDay(0), st, en), gCjAll = sumR(gDay(1), st, en);
+  var fallbackPrice = gCjAll > 0 ? (gImpAll / gCjAll) : 245;
+
+  var tot = {
+    prevV: 0, prevM: 0, prev2V: 0,
+    curV: 0, curM: 0, prevEqV: 0,
+    mesV: 0, mesM: 0, prevMesEqV: 0
+  };
+
+  var bodyHtml = '';
+  routesToShow.forEach(function(rk){
+    var gRk = gR(rk, k);
+    var rCjMes = sumR(gR(rk, 1), st, en);
+    var rImpMes = sumR(gR(rk, 0), st, en);
+    var avgPriceR = rCjMes > 0 ? (rImpMes / rCjMes) : fallbackPrice;
+
+    // Bloque 1: Semana anterior completa vs meta y vs semana previa a esa
+    var prevV = sumR(gRk, wsPrev, wePrev);
+    var prev2V = sumR(gRk, wsPrev2, wePrev2);
+    var prevM = sumMetaForRange(rk, wsPrev, wePrev, avgPriceR);
+    var prevCumpl = prevM > 0 ? (prevV / prevM) : NaN;
+    var prevDifMeta = prevM > 0 ? (prevV - prevM) : NaN;
+    var prevPctVar = dl(prevV, prev2V);
+
+    // Bloque 2: Semana actual vs meta y vs sem. ant. días iguales
+    var curV = sumR(gRk, wsCur, weCur);
+    var prevEqV = sumR(gRk, wsPrev, wePrevEq);
+    var curM = sumMetaForRange(rk, wsCur, weCur, avgPriceR);
+    var curCumpl = curM > 0 ? (curV / curM) : NaN;
+    var curDifMeta = curM > 0 ? (curV - curM) : NaN;
+    var curPctVar = dl(curV, prevEqV);
+
+    // Bloque 3: Acum. Mes vs meta acum. y vs mes ant. días iguales
+    var mesV = sumR(gRk, st, en);
+    var prevMesEqV = enPrevMEq >= stPrevM ? sumR(gRk, stPrevM, enPrevMEq) : NaN;
+    var mesM = sumMetaForRange(rk, st, en, avgPriceR);
+    var mesCumpl = mesM > 0 ? (mesV / mesM) : NaN;
+    var mesDifMeta = mesM > 0 ? (mesV - mesM) : NaN;
+    var mesDifPrev = isFinite(prevMesEqV) ? (mesV - prevMesEqV) : NaN;
+    var mesPctPrev = isFinite(prevMesEqV) ? dl(mesV, prevMesEqV) : NaN;
+
+    tot.prevV += prevV; tot.prevM += prevM; tot.prev2V += prev2V;
+    tot.curV += curV; tot.curM += curM; tot.prevEqV += prevEqV;
+    tot.mesV += mesV; tot.mesM += mesM;
+    if(isFinite(prevMesEqV)) tot.prevMesEqV += prevMesEqV;
+
+    bodyHtml += '<tr>'
+      + '<td class="l"><b>Ruta ' + esc(rk) + '</b></td>'
+      + '<td class="b-sep"><b>' + fm(prevV) + '</b></td>'
+      + '<td>' + fmtPctCumpl(prevCumpl, prevM) + '</td>'
+      + '<td>' + fmtDifMeta(prevDifMeta, prevM > 0) + '</td>'
+      + '<td>' + fmtPctVar(prevPctVar) + '</td>'
+      + '<td class="b-sep"><b>' + fm(curV) + '</b></td>'
+      + '<td>' + fmtPctCumpl(curCumpl, curM) + '</td>'
+      + '<td>' + fmtDifMeta(curDifMeta, curM > 0) + '</td>'
+      + '<td>' + fmtPctVar(curPctVar) + '</td>'
+      + '<td class="b-sep"><b>' + fm(mesV) + '</b></td>'
+      + '<td>' + fmtPctCumpl(mesCumpl, mesM) + '</td>'
+      + '<td>' + fmtDifMeta(mesDifMeta, mesM > 0) + '</td>'
+      + '<td>' + fmtDifVsPrevM(mesDifPrev, mesPctPrev) + '</td>'
+      + '</tr>';
+  });
+
+  var totRow = '<tr class="tot">'
+    + '<td class="l">Total</td>'
+    + '<td class="b-sep">' + fmF(tot.prevV) + '</td>'
+    + '<td>' + fmtPctCumpl(tot.prevM > 0 ? tot.prevV / tot.prevM : NaN, tot.prevM) + '</td>'
+    + '<td>' + fmtDifMeta(tot.prevM > 0 ? tot.prevV - tot.prevM : NaN, tot.prevM > 0) + '</td>'
+    + '<td>' + fmtPctVar(dl(tot.prevV, tot.prev2V)) + '</td>'
+    + '<td class="b-sep">' + fmF(tot.curV) + '</td>'
+    + '<td>' + fmtPctCumpl(tot.curM > 0 ? tot.curV / tot.curM : NaN, tot.curM) + '</td>'
+    + '<td>' + fmtDifMeta(tot.curM > 0 ? tot.curV - tot.curM : NaN, tot.curM > 0) + '</td>'
+    + '<td>' + fmtPctVar(dl(tot.curV, tot.prevEqV)) + '</td>'
+    + '<td class="b-sep">' + fmF(tot.mesV) + '</td>'
+    + '<td>' + fmtPctCumpl(tot.mesM > 0 ? tot.mesV / tot.mesM : NaN, tot.mesM) + '</td>'
+    + '<td>' + fmtDifMeta(tot.mesM > 0 ? tot.mesV - tot.mesM : NaN, tot.mesM > 0) + '</td>'
+    + '<td>' + fmtDifVsPrevM(enPrevMEq >= stPrevM ? (tot.mesV - tot.prevMesEqV) : NaN, enPrevMEq >= stPrevM ? dl(tot.mesV, tot.prevMesEqV) : NaN) + '</td>'
+    + '</tr>';
+
+  var tbl = '<div class="tw free"><table class="t">'
+    + '<thead>'
+    + '<tr class="grp-hd">'
+    + '<th rowspan="2" style="text-align:left;vertical-align:middle">Ruta</th>'
+    + '<th colspan="4" class="grp-prev b-sep">Semana anterior (' + fDs(wsPrev) + '–' + fDs(wePrev) + ')</th>'
+    + '<th colspan="4" class="grp-cur b-sep">Semana actual (' + fDs(wsCur) + '–' + fDs(weCur) + ')</th>'
+    + '<th colspan="4" class="grp-mes b-sep">Acum. Mes (' + MC[m] + ' ' + y + ')</th>'
+    + '</tr>'
+    + '<tr class="sub-hd">'
+    + '<th class="b-sep">Venta</th><th>% Cumpl.</th><th>Dif. vs Meta</th><th>% Dif. vs Sem. Ant.</th>'
+    + '<th class="b-sep">Venta</th><th>% Cumpl.</th><th>Dif. vs Meta</th><th>% Dif. vs Sem. Ant. (días ig.)</th>'
+    + '<th class="b-sep">Venta Mes</th><th>% Cumpl.</th><th>Dif. vs Meta</th><th>Dif. vs Mes Ant. (días ig.)</th>'
+    + '</tr>'
+    + '</thead>'
+    + '<tbody>' + bodyHtml + totRow + '</tbody>'
+    + '</table></div>';
+
+  host.innerHTML = tbl;
+}
+
 /* ==================== PÁGINA 1: RESUMEN EJECUTIVO ==================== */
 function renderResumen(){
   var y = U.month.y, m = U.month.m;
@@ -2837,6 +3048,7 @@ function renderResumen(){
   $('resRouteTable').innerHTML = htmlT;
   renderResSkuRouteTable(st, en, MESES[m] + ' ' + y);
   renderAvgByDaySection(st, en, MESES[m] + ' ' + y);
+  renderRoutesThreeBlocksTable(y, m);
   renderMetaDispersionAndVariance(y, m, mi);
 
   if(U.resMode === 'sem'){
@@ -3022,6 +3234,7 @@ function renderResumen(){
     $('resRouteTable').innerHTML = weekGridHtml;
     renderResSkuRouteTable(wsCur, weCur, 'Sem. ' + fDs(wsCur) + '–' + fDs(weCur));
     renderAvgByDaySection(wsCur, weCur, 'Sem. ' + fDs(wsCur) + '–' + fDs(weCur));
+    renderRoutesThreeBlocksTable(y, m);
     renderMetaDispersionAndVariance(y, m, mi);
   }
 }
